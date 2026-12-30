@@ -27,6 +27,19 @@ jobs:
           name: stafu-ctest-report
           path: build-ci/stafu-ctest.xml
           if-no-files-found: warn
+      - name: Configure isolated common library
+        run: cmake -S . -B build-common -G "Visual Studio 17 2022" -A x64 -DRELUVA_COMMON_ONLY=ON -DRELUVA_BUILD_TESTS=ON
+      - name: Build isolated common library
+        run: cmake --build build-common --config Debug --parallel 4
+      - name: Test isolated common library
+        run: ctest --test-dir build-common -C Debug --no-tests=error --output-on-failure --output-junit stafu-common-windows.xml
+      - name: Upload common test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stafu-common-windows-report
+          path: build-common/stafu-common-windows.xml
+          if-no-files-found: warn
   synthetic-reader-linux:
     runs-on: ubuntu-latest
     steps:
@@ -63,4 +76,17 @@ jobs:
         with:
           name: stafu-managed-import-linux-report
           path: build-managed-import/stafu-managed-import-linux.xml
+          if-no-files-found: warn
+      - name: Configure isolated common library
+        run: cmake -S . -B build-common -DCMAKE_BUILD_TYPE=Release -DRELUVA_COMMON_ONLY=ON -DRELUVA_BUILD_TESTS=ON
+      - name: Build isolated common library
+        run: cmake --build build-common --parallel 2
+      - name: Test isolated common library
+        run: ctest --test-dir build-common --no-tests=error --output-on-failure --output-junit stafu-common-linux.xml
+      - name: Upload common test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stafu-common-linux-report
+          path: build-common/stafu-common-linux.xml
           if-no-files-found: warn

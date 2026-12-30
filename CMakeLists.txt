@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
-project(reluva VERSION 0.1.0 LANGUAGES C CXX)
+option(RELUVA_COMMON_ONLY "Build only the dependency-free common library and optional tests" OFF)
+if(RELUVA_COMMON_ONLY)
+    project(reluva VERSION 0.1.0 LANGUAGES CXX)
+else()
+    project(reluva VERSION 0.1.0 LANGUAGES C CXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -7,6 +12,37 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(RELUVA_USE_SYSTEM_SDL "Use an installed SDL3 instead of building it" OFF)
 option(RELUVA_BUILD_TESTS "Build unit tests" ON)
+
+# --- Warnings -----------------------------------------------------------------
+add_library(reluva_warnings INTERFACE)
+if(MSVC)
+    target_compile_options(reluva_warnings INTERFACE /W4 /permissive-)
+else()
+    target_compile_options(reluva_warnings INTERFACE -Wall -Wextra -Wpedantic)
+endif()
+
+# --- common: platform-independent core, no SDL allowed here -------------------
+add_library(reluva_common STATIC
+    src/common/config.cpp
+    src/common/fs.cpp
+    src/common/md5.cpp
+    src/common/detection.cpp
+    src/common/text.cpp)
+target_include_directories(reluva_common PUBLIC src)
+target_link_libraries(reluva_common PRIVATE reluva_warnings)
+
+# Register the same common test in either mode, at the root build directory.
+if(RELUVA_BUILD_TESTS)
+    enable_testing()
+    add_executable(reluva_tests tests/test_common.cpp)
+    target_link_libraries(reluva_tests PRIVATE reluva_common reluva_warnings)
+    add_test(NAME common COMMAND reluva_tests)
+endif()
+
+# Stop before any external dependency discovery or engine/backend targets.
+if(RELUVA_COMMON_ONLY)
+    return()
+endif()
 
 include(FetchContent)
 
@@ -42,28 +78,10 @@ add_library(imgui STATIC
 target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_link_libraries(imgui PUBLIC SDL3::SDL3)
 
-# --- Warnings -----------------------------------------------------------------
-add_library(reluva_warnings INTERFACE)
-if(MSVC)
-    target_compile_options(reluva_warnings INTERFACE /W4 /permissive-)
-else()
-    target_compile_options(reluva_warnings INTERFACE -Wall -Wextra -Wpedantic)
-endif()
-
 # --- generic managed directory import ------------------------------------------
 add_library(reluva_managed_import STATIC src/tools/managed_import_stage.cpp)
 target_include_directories(reluva_managed_import PUBLIC src)
 target_link_libraries(reluva_managed_import PRIVATE reluva_warnings)
-
-# --- common: platform-independent core, no SDL allowed here -------------------
-add_library(reluva_common STATIC
-    src/common/config.cpp
-    src/common/fs.cpp
-    src/common/md5.cpp
-    src/common/detection.cpp
-    src/common/text.cpp)
-target_include_directories(reluva_common PUBLIC src)
-target_link_libraries(reluva_common PRIVATE reluva_warnings)
 
 # --- engines: talk only to common/ --------------------------------------------
 add_library(reluva_engines STATIC
@@ -316,11 +334,6 @@ target_link_libraries(reluva-stafu-detect PRIVATE reluva_engines reluva_warnings
 
 # --- tests ----------------------------------------------------------------------
 if(RELUVA_BUILD_TESTS)
-    enable_testing()
-    add_executable(reluva_tests tests/test_common.cpp)
-    target_link_libraries(reluva_tests PRIVATE reluva_common reluva_warnings)
-    add_test(NAME common COMMAND reluva_tests)
-
     add_executable(reluva_newworlds_tests tests/test_newworlds_cat.cpp)
     target_link_libraries(reluva_newworlds_tests PRIVATE reluva_engines reluva_warnings)
     add_test(NAME newworlds_cat COMMAND reluva_newworlds_tests)
