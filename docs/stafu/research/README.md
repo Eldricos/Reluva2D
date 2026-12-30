@@ -34,6 +34,9 @@ This is the durable research index for the clean-room STAFU engine. It records o
 - [Curated earlier output inventory](results/EARLY-INDEX.md)
 - [Curated M326–M447 output inventory](results/INDEX.md)
 - [M506 readiness review and roadmap](../../stafu-m506-readiness-review.md)
+- [M510 milestone-by-milestone coverage (M243–M509)](results/MILESTONE-COVERAGE.md)
+- [M510 available-report copy hashes](results/m510-available-output-hashes.json)
+- [M510 evidence audit and conclusions](../../stafu-m510-evidence-maintenance.md)
 
 ## Current limits
-The repository contains curated evidence for 207 earlier reports and 122 M326–M447 reports. M506 verified manifest-to-file coverage for all 329 curated entries. These are not full original TXT backups; complete raw-output preservation and the later milestone-to-report mapping remain open. M500 and M505 close the graph-optimization and synthetic parser phases respectively. Refer to the [M506 readiness review](../../stafu-m506-readiness-review.md) before proposing more research.
+The repository contains curated evidence for 207 earlier reports and 122 M326–M447 reports. M510 rechecked all 329 evidence paths, matched all 209 members of the available early curated ZIP to Git blobs, and recorded 24 available report-copy hashes. These are not full original TXT backups; unavailable outputs and unverified original-source hashes are marked explicitly in the coverage index. M500 and M505 close the graph-optimization and synthetic parser phases respectively. Refer to the [M510 evidence audit](../../stafu-m510-evidence-maintenance.md) and [M506 readiness review](../../stafu-m506-readiness-review.md) before proposing more research.

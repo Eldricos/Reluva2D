@@ -1,6 +1,6 @@
 # STAFU experiment index
 
-This index records milestone coverage and **does not claim all historical TXT outputs are in GitHub**. M506 verified the curated archive manifests and file listings: [207 earlier reports](results/EARLY-INDEX.md) and [122 M326–M447 reports](results/INDEX.md) are present as curated evidence, not raw TXT backups. Script links are by naming convention; check the repository for individual paths.
+This index records milestone coverage and **does not claim all historical TXT outputs are in GitHub**. M506 verified the curated archive manifests and file listings: [207 earlier reports](results/EARLY-INDEX.md) and [122 M326–M447 reports](results/INDEX.md) are present as curated evidence, not raw TXT backups. The [M510 coverage index](results/MILESTONE-COVERAGE.md) now lists explicit repository paths, available report-copy hashes and unavailable outputs for M243–M509.
 
 | Milestones | Investigation | Key retained conclusion | Output archive status |
 |---|---|---|---|
@@ -21,15 +21,17 @@ This index records milestone coverage and **does not claim all historical TXT ou
 | M446 | Buffered transfer caller semantics | 0x7BF23, 0x7BFF5, 0x7C016 confirmed | Curated M326–M447 archive; raw TXT not archived |
 | M447 | Buffered control helper classification | 0x8C536 graphical-state candidate; +0x44 and +0x38 getters | Curated M326–M447 archive; raw TXT not archived |
 
-## Later milestones (M448–M506)
+## Later milestones (M448–M510)
 
 | Milestones | Scope | Retained outcome / evidence |
 |---|---|---|
-| M448–M472 | Structural statistics and alignment observations | Marker-uniformity/dimensions/size hypotheses rejected for the tested sample; no format grammar or decoder established. Scripts located; complete report cross-reference not yet verified. |
+| M448–M472 | Structural statistics and alignment observations | Marker-uniformity/dimensions/size hypotheses rejected for the tested sample; no format grammar or decoder established. Scripts located; M510 distinguishes hashed copies, inline chat and attachment metadata. |
 | M473–M500 | Graph robustness studies | [M500 comparative summary](../../stafu-m500-graph-research-summary.md); 70 profiles, 5,096 triple trials; graph optimization closed. Scripts located, raw reports not claimed archived. |
 | M501–M503 | Synthetic parser/reader validation | [M501](../../stafu-m501-synthetic-format-validation.md), [M502](../../stafu-m502-synthetic-reader-differential.md), [M503](../../stafu-m503-native-reader-validation.md); accepted as original synthetic tests only. |
 | M504–M505 | CTest integration and parser safety | [M504](../../stafu-m504-ctest-integration.md), [M505](../../stafu-m505-parser-contract.md); M505 CI Windows 107/107, Linux isolated 3/3; synthetic phase closed. |
 | M506 | Readiness review | [Evidence audit and proposed priorities](../../stafu-m506-readiness-review.md). No new original-resource experiment. |
+| M507–M509 | Generic filesystem, ZIP/resource failures, prototype diagnostics | [M507](../../stafu-m507-managed-import-safety.md), [M508](../../stafu-m508-resource-access-failures.md), [M509](../../stafu-m509-prototype-readiness.md); automated CI accepted (109 Windows, 3 + 1 isolated Linux at M509); manual launcher checks pending. |
+| M510 | Evidence maintenance | [Audit](../../stafu-m510-evidence-maintenance.md), [coverage](results/MILESTONE-COVERAGE.md), [available-copy hashes](results/m510-available-output-hashes.json). No new format hypothesis or experiment. |
 
 ## Exact M440–M447 scripts and outputs
 
@@ -51,5 +53,6 @@ This index records milestone coverage and **does not claim all historical TXT ou
 - [x] Curated evidence paths and both manifests verified in M506 (329 reports, not raw backups)
 - [ ] Full permitted sanitized TXT preservation, where available and appropriate
 - [x] M243–M447 numbered coverage and evidence paths checked (plus earlier unnumbered reports)
-- [ ] Complete M448+ milestone-by-milestone historical report mapping
-- [ ] Automated cross-reference of milestone to script, input SHA, and output SHA
+- [x] M448–M509 milestone-by-milestone status mapping, explicitly listing unavailable outputs
+- [x] Automated repository-path and available output-copy hash audit (M510)
+- [ ] Verify original input identities and original raw reports where available; copy hashes are not original-source validation

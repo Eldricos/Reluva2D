@@ -1,0 +1,280 @@
+{
+  "schema": 1,
+  "note": "Hashes computed from available exact local bytes. These identify copies, not original pre-paste bytes or proof of report conclusions. No report payloads are included. Local M504/M505 re-runs carry M503 protocol markers.",
+  "reports": [
+    {
+      "milestone": 452,
+      "file": "Pasted text(6).txt",
+      "bytes": 25192,
+      "sha256": "1c6c1cff5b8ef0da0583bf0d0ba28b3976f79548e6734b19dc12c6705c685fe4",
+      "kind": "pasted_report",
+      "reported_markers": [
+        452
+      ]
+    },
+    {
+      "milestone": 453,
+      "file": "Pasted text(7).txt",
+      "bytes": 14903,
+      "sha256": "c59b0af0d432c60a10d8933afcee6dca78b2c92a9617126ed3fcfff885d7f35b",
+      "kind": "pasted_report",
+      "reported_markers": [
+        453
+      ]
+    },
+    {
+      "milestone": 455,
+      "file": "Pasted text(8).txt",
+      "bytes": 11773,
+      "sha256": "5dbd2aa5a4e86a4eb25f7eaf14e191211ba8a83cdc8ce316a6fac00b355be359",
+      "kind": "pasted_report",
+      "reported_markers": [
+        455
+      ]
+    },
+    {
+      "milestone": 456,
+      "file": "Pasted text(9).txt",
+      "bytes": 10491,
+      "sha256": "094ae80e91556e49c9aefab174b33eea40516c7edef07568bf028728384413d4",
+      "kind": "pasted_report",
+      "reported_markers": [
+        456
+      ]
+    },
+    {
+      "milestone": 457,
+      "file": "Pasted text(10).txt",
+      "bytes": 20533,
+      "sha256": "be1a967efb6c61a125477da26865a1364b4deafe2876b1abefbb91ace6d3ae77",
+      "kind": "pasted_report",
+      "reported_markers": [
+        457
+      ]
+    },
+    {
+      "milestone": 458,
+      "file": "Pasted text(20261116-050243).txt",
+      "bytes": 21319,
+      "sha256": "67c921ecfe25076f03250f4f1f40c30d2cbf4befae8a5df01d9a6b6320540261",
+      "kind": "pasted_report",
+      "reported_markers": [
+        458
+      ]
+    },
+    {
+      "milestone": 459,
+      "file": "Pasted text(20261116-051021).txt",
+      "bytes": 48830,
+      "sha256": "de913db2378aa1d879943ca497de610cecbc8fc838d8671a4fcb38afc832beb9",
+      "kind": "pasted_report",
+      "reported_markers": [
+        459
+      ]
+    },
+    {
+      "milestone": 460,
+      "file": "Pasted text(20261116-054749).txt",
+      "bytes": 15522,
+      "sha256": "3f734bb271bb083bb58ca4e389d0179502a4bcb5e268ec3727b110dd4821b888",
+      "kind": "pasted_report",
+      "reported_markers": [
+        460
+      ]
+    },
+    {
+      "milestone": 462,
+      "file": "Pasted text(20261118-215042).txt",
+      "bytes": 18507,
+      "sha256": "0bbffe562f0ba32cae11511da60dd28578fab71d6444f51510875545a666d092",
+      "kind": "pasted_report",
+      "reported_markers": [
+        462
+      ]
+    },
+    {
+      "milestone": 463,
+      "file": "Pasted text(20261118-215339).txt",
+      "bytes": 83350,
+      "sha256": "d9d6fbc75dc656f876cd4b0ae5516efa14ede9fc393a4615ccda5aafd83e2dff",
+      "kind": "pasted_report",
+      "reported_markers": [
+        463
+      ]
+    },
+    {
+      "milestone": 464,
+      "file": "Pasted text(20261118-221240).txt",
+      "bytes": 15825,
+      "sha256": "b6c925f6420a917eadf43fedaa6d5216077c59f376596e522f67538759e106e7",
+      "kind": "pasted_report",
+      "reported_markers": [
+        464
+      ]
+    },
+    {
+      "milestone": 465,
+      "file": "Pasted text(20261118-224001).txt",
+      "bytes": 52300,
+      "sha256": "a1f4e05936f323b8a5e32fa25e4ccdec90394b2485e604d90a3f923b4c4f182b",
+      "kind": "pasted_report",
+      "reported_markers": [
+        465
+      ]
+    },
+    {
+      "milestone": 466,
+      "file": "Pasted text(20261118-224208).txt",
+      "bytes": 20051,
+      "sha256": "f0c8d151659caaa691a44e6836ffd97287ffed992b369a5236b5ec8539d5f46d",
+      "kind": "pasted_report",
+      "reported_markers": [
+        466
+      ]
+    },
+    {
+      "milestone": 467,
+      "file": "Pasted text(20261118-224434).txt",
+      "bytes": 10088,
+      "sha256": "e0d772ab10a7dedb0e10812557eb168741e8eb156f9e4fb0f6261fba926f0445",
+      "kind": "pasted_report",
+      "reported_markers": [
+        467
+      ]
+    },
+    {
+      "milestone": 468,
+      "file": "Pasted text(20261118-224707).txt",
+      "bytes": 20783,
+      "sha256": "e7873cdb0f32ee9bc4f2174518f01b231c188929f21ed9f3b7934f17a618cbbe",
+      "kind": "pasted_report",
+      "reported_markers": [
+        468
+      ]
+    },
+    {
+      "milestone": 472,
+      "file": "m472-bitstream-partition.txt",
+      "bytes": 1607202,
+      "sha256": "95d14eb5bab2330534f094171cdae931599c6b4b75b50c900f6c1e72fc3bc323",
+      "kind": "uploaded_report",
+      "reported_markers": [
+        472
+      ]
+    },
+    {
+      "milestone": 499,
+      "file": "m499-progress.txt",
+      "bytes": 23606,
+      "sha256": "f87ddce606ec6177f7562a321ba591403219ef6ea175b7eb1f95134fed0d4fd8",
+      "kind": "local_progress_report",
+      "reported_markers": [
+        499
+      ]
+    },
+    {
+      "milestone": 500,
+      "file": "m500-benchmark.txt",
+      "bytes": 871331,
+      "sha256": "a2c70678ff54998724ae873bfb7298d2b2096ae382c706279e7cb89efccd0bee",
+      "kind": "local_diagnostic",
+      "reported_markers": [
+        500
+      ]
+    },
+    {
+      "milestone": 501,
+      "file": "m501-results.txt",
+      "bytes": 1390,
+      "sha256": "850a8628119b12dabed7e016add88420e781411143aa760674267f3a7915ddf7",
+      "kind": "local_diagnostic",
+      "reported_markers": [
+        501
+      ]
+    },
+    {
+      "milestone": 502,
+      "file": "m502-results.txt",
+      "bytes": 2257,
+      "sha256": "c1f6cf9a001be1dbbca52079b5ebb6df15a580fa63513a022b15645358b07e04",
+      "kind": "local_diagnostic",
+      "reported_markers": [
+        502
+      ]
+    },
+    {
+      "milestone": 503,
+      "file": "m503-results.txt",
+      "bytes": 1785,
+      "sha256": "274d573c44b38a9a6dbd62199fff3f8944a1e907a79de2e8dc0861e4eeabf403",
+      "kind": "local_diagnostic",
+      "reported_markers": [
+        503
+      ]
+    },
+    {
+      "milestone": 504,
+      "file": "m504-results.txt",
+      "bytes": 1785,
+      "sha256": "33edc22129e14106986489724d6216839ad64f9a05f09fd1ae45a068758372b2",
+      "kind": "local_diagnostic",
+      "reported_markers": [
+        503
+      ]
+    },
+    {
+      "milestone": 505,
+      "file": "m505-differential.txt",
+      "bytes": 1785,
+      "sha256": "477845ad5ed444a204e696d186f222a6ef03dadc479ee7747a70a3bb3c96a2ca",
+      "kind": "local_diagnostic",
+      "reported_markers": [
+        503
+      ]
+    },
+    {
+      "milestone": 507,
+      "file": "m507-results.txt",
+      "bytes": 69,
+      "sha256": "6317f4f82dea99e4e03021a3f42892af231550c643db9b2112deb80af8cccbfd",
+      "kind": "local_diagnostic",
+      "reported_markers": [
+        507
+      ]
+    }
+  ],
+  "curated_archive": {
+    "file": "stafu-research-results-early-through-M325.zip",
+    "sha256": "5943949cf14eeab447986811b3e60fb10cd91f8cc2c8d266f1d78983201d9e6b",
+    "bytes": 422524,
+    "member_count": 209,
+    "matched_repository_blobs": 209,
+    "kind": "curated_not_original"
+  },
+  "chat_inline_only": [
+    448,
+    449,
+    450,
+    451,
+    454,
+    461
+  ],
+  "attachment_metadata_only": [
+    {
+      "milestone": 469,
+      "file": "m469-terminal-padding.txt"
+    },
+    {
+      "milestone": 470,
+      "file": "m470-independent-terminal-padding.txt"
+    },
+    {
+      "milestone": 471,
+      "file": "m471-terminal-zero-decomposition.txt"
+    }
+  ],
+  "unavailable_archives": [
+    "ResearchArchive.zip",
+    "stafu-research-results-M326-M447.zip"
+  ]
+}
