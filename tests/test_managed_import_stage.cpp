@@ -106,6 +106,23 @@ struct Fixture {
     void no_publication() const {
         require(!fs::exists(fs::symlink_status(request.destination)), "destination unexpectedly published");
     }
+    void rejected_destination(const fs::path& destination) {
+        // Do not probe invalid or aliased path spellings (e.g. Win32 NUL.txt)
+        // through the filesystem. Check the entire legal fixture root instead.
+        const auto before = snapshot(root.path);
+        request.destination = destination;
+        bool validator_called = false;
+        auto cb = callbacks();
+        cb.validate_sources = [&validator_called](const auto&, const auto&, std::string&) {
+            validator_called = true;
+            return true;
+        };
+        const auto result = expect(Status::invalid_path, cb);
+        require(!validator_called, "invalid destination reached source validation");
+        require(!result.staging_created && result.staging.empty(), "invalid destination reached staging");
+        require(result.primary_count == 0 && result.secondary_count == 0, "invalid destination copied files");
+        require(snapshot(root.path) == before, "invalid destination changed fixture tree");
+    }
 };
 
 void success_retry() {
@@ -139,7 +156,7 @@ void preflight() {
     { Fixture f; const auto old = f.request.secondary; f.request.secondary = f.root.path / "absent";
       const auto result = mi::stage(f.request, f.callbacks()); require(result.status == Status::source_missing, "absent source accepted");
       f.request.secondary = old; f.preserved(); f.no_publication(); ++cases; }
-    { Fixture f; f.request.destination = f.root.path / "primary" / ".." / "dest"; f.expect(Status::invalid_path, f.callbacks()); f.no_publication(); }
+    { Fixture f; f.rejected_destination(f.root.path / "primary" / ".." / "dest"); }
     { Fixture f; f.request.secondary_child = "../escape"; f.expect(Status::invalid_path, f.callbacks()); f.no_publication(); }
     { Fixture f; f.request.secondary_child = f.root.path / "escape"; f.expect(Status::invalid_path, f.callbacks()); f.no_publication(); }
     { Fixture f; f.request.secondary_child = std::string("bad\0name", 8); f.expect(Status::invalid_path, f.callbacks()); f.no_publication(); }
@@ -149,8 +166,8 @@ void preflight() {
 #ifdef _WIN32
     { Fixture f; f.request.destination = f.root.path / "PRIMARY" / "dest"; f.expect(Status::overlap, f.callbacks()); }
     { Fixture f; f.request.secondary_child = "data:stream"; f.expect(Status::invalid_path, f.callbacks()); f.no_publication(); }
-    { Fixture f; f.request.destination = f.root.path / "dest."; f.expect(Status::invalid_path, f.callbacks()); f.no_publication(); }
-    { Fixture f; f.request.destination = f.root.path / "NUL.txt"; f.expect(Status::invalid_path, f.callbacks()); f.no_publication(); }
+    { Fixture f; f.rejected_destination(f.root.path / "dest."); }
+    { Fixture f; f.rejected_destination(f.root.path / "NUL.txt"); }
 #endif
 }
 

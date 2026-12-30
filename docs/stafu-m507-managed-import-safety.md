@@ -57,3 +57,10 @@ On Windows use the usual Visual Studio 2022 generator, `--config Debug` and `cte
 ## Disposition
 
 Implementation and local synthetic safety validation complete; cross-platform CI acceptance pending. No claim is made about original installer behavior, reference-release install success, game runtime playability, or resource decoding. The generic service is a bounded-scope improvement to existing managed directory handling. A practical later checkpoint should inspect the existing ZIP/resource tests before adding only distinct generic failure-handling coverage, rather than repeat format inference.
+
+
+## Hosted CI follow-up
+
+Initial hosted run `52797334171`: both isolated Linux jobs passed; Windows built successfully and passed 107/108 CTests. The new managed-import test reached 21 completed cases, then the test harness's post-rejection `symlink_status(NUL.txt)` threw a Windows invalid-parameter filesystem exception. The importer had already returned the expected invalid-path status. This is a test-oracle failure, not evidence of an importer failure.
+
+The follow-up changes only tests and this record. Invalid destination cases now snapshot the legal fixture root before and after the call and verify zero copied files, no staging path/ownership, and no source-validator invocation. They no longer probe invalid or aliased destination spellings. The parent-traversal case exercises the same helper on Linux; the trailing-dot and reserved-device cases exercise it on Windows. Full Windows CI acceptance remains pending until the follow-up run finishes.
