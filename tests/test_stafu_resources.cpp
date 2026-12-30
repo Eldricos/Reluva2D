@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engines/stafu/resource_manager.h"
+#include <chrono>
 #include <cstdio>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -44,8 +51,9 @@ std::string str(const std::vector<uint8_t>& v) { return {v.begin(), v.end()}; }
 int main() {
     namespace fs = std::filesystem;
     namespace st = reluva::stafu;
-    const auto root = fs::temp_directory_path() / "reluva_stafu_resource_manager_tests";
-    fs::remove_all(root);
+    const auto root = fs::temp_directory_path() / ("reluva_stafu_resource_manager_tests_" +
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    if (!fs::create_directory(root)) return 1;
     const auto installed = root / "installed", cd = root / "cd";
     fs::create_directories(installed); fs::create_directories(cd);
     makeZip(cd / "STTNG.ZIP", "shared.db", "main");
@@ -77,7 +85,7 @@ int main() {
     CHECK(!resources.locate("shared.db", loc));
     bytes = {0xaa};
     CHECK(!resources.read("shared.db", bytes, error));
-    CHECK(bytes.empty() && error == "resource not found or unsafe name");
+    CHECK(bytes.empty() && error == "resource not found");
     makeZip(cd / "STTNGINS.ZIP", "installer.exe", "installer");
     CHECK(resources.open(installed, cd, error));
     CHECK(resources.read("shared.db", bytes, error, 5) && str(bytes) == "loose");
@@ -94,7 +102,7 @@ int main() {
          std::string("a/b"), std::string("a\\b"), std::string("a:b"), std::string("a\0b", 3)}) {
         bytes = {0xaa};
         CHECK(!resources.read(unsafe, bytes, error));
-        CHECK(bytes.empty() && error == "resource not found or unsafe name");
+        CHECK(bytes.empty() && error == "invalid flat resource name");
     }
     // Missing archive is allowed; malformed present archive is not.
     fs::remove(cd / "STTNGINS.ZIP");
@@ -108,7 +116,106 @@ int main() {
     makeZip(cd / "STTNG.ZIP", "shared.db", "main");
     CHECK(resources.open({}, cd, error));
     CHECK(resources.read("shared.db", bytes, error, 4) && str(bytes) == "main" && error.empty());
+    using Status = reluva::fs::FlatStatus;
+    // All three sources contain the same logical resource, with exact spelling
+    // and location reported by the read that actually selected the bytes.
+    makeZip(cd / "STTNGINS.ZIP", "Shared.DB", "secondary");
+    CHECK(resources.open(installed, cd, error));
+    CHECK(resources.read("shared.db", bytes, error, 5, &loc) && str(bytes) == "loose");
+    CHECK(loc.origin == st::ResourceOrigin::InstalledFile && loc.name == "SHARED.DB" &&
+          loc.path == installed / "SHARED.DB");
+    CHECK(resources.lookup("missing").status == Status::Missing);
+    CHECK(resources.lookup("NUL.txt").status == Status::Invalid);
+    CHECK(!resources.locate("missing", loc) && loc.name.empty() && loc.path.empty());
+
+    const auto duplicate = installed / "shared.db";
+    if (!fs::exists(duplicate)) {
+        std::ofstream(duplicate) << "other";
+        CHECK(resources.lookup("SHARED.DB").status == Status::Ambiguous);
+        CHECK(!resources.read("shared.db", bytes, error, 100, &loc));
+        CHECK(bytes.empty() && loc.path.empty() && error.find("ambiguous") != std::string::npos);
+        fs::remove(duplicate);
+    } else {
+        std::printf("M514 loose case collision skipped: case-insensitive fixture filesystem\n");
+    }
+    // Access denial from a selected loose file does not fall back.
+#ifdef _WIN32
+    HANDLE lock = CreateFileW((installed / "SHARED.DB").c_str(), GENERIC_READ, 0, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    CHECK(lock != INVALID_HANDLE_VALUE);
+    if (lock != INVALID_HANDLE_VALUE) {
+        CHECK(!resources.read("shared.db", bytes, error, 100, &loc));
+        CHECK(bytes.empty() && loc.path.empty() && !error.empty());
+        CHECK(CloseHandle(lock) != 0);
+    }
+#else
+    fs::permissions(installed / "SHARED.DB", fs::perms::none);
+    if (!std::ifstream(installed / "SHARED.DB")) {
+        CHECK(!resources.read("shared.db", bytes, error, 100, &loc));
+        CHECK(bytes.empty() && loc.path.empty() && !error.empty());
+    } else {
+        std::printf("M514 loose access test skipped: effective permissions allow reads\n");
+    }
+    fs::permissions(installed / "SHARED.DB", fs::perms::owner_read | fs::perms::owner_write);
+#endif
+    fs::remove(installed / "SHARED.DB");
+    fs::create_directory(installed / "SHARED.DB");
+    CHECK(resources.lookup("shared.db").status == Status::Invalid);
+    CHECK(!resources.read("shared.db", bytes, error, 100, &loc));
+    CHECK(bytes.empty() && loc.path.empty());
+    fs::remove(installed / "SHARED.DB");
+    std::error_code ec;
+    fs::create_symlink(cd / "STTNG.ZIP", installed / "SHARED.DB", ec);
+    if (!ec) {
+        CHECK(resources.lookup("shared.db").status == Status::Invalid);
+        CHECK(!resources.read("shared.db", bytes, error));
+        CHECK(bytes.empty());
+        fs::remove(installed / "SHARED.DB");
+    } else std::printf("M514 resource link check skipped: creation not permitted\n");
+
+    CHECK(resources.read("SHARED.DB", bytes, error, 4, &loc) && str(bytes) == "main");
+    CHECK(loc.origin == st::ResourceOrigin::MainArchive && loc.name == "shared.db" &&
+          loc.path == cd / "STTNG.ZIP");
+    fs::remove(cd / "STTNG.ZIP");
+    CHECK(resources.lookup("shared.db").status == Status::Inaccessible);
+    CHECK(!resources.read("shared.db", bytes, error, 100, &loc));
+    CHECK(bytes.empty() && loc.path.empty()); // no installer fallback
+    CHECK(resources.open(installed, cd, error));
+    CHECK(resources.read("shared.db", bytes, error, 9, &loc) && str(bytes) == "secondary");
+    CHECK(loc.origin == st::ResourceOrigin::InstallerArchive && loc.name == "Shared.DB" &&
+          loc.path == cd / "STTNGINS.ZIP");
+
+    // Directory disappears after open: not an absent resource.
+    fs::remove(installed / "EMPTY.DAT");
+    fs::remove(installed);
+    CHECK(resources.lookup("shared.db").status == Status::Inaccessible);
+    CHECK(!resources.read("shared.db", bytes, error));
+    CHECK(bytes.empty());
+    fs::create_directory(installed);
+
+    // Invalid and ambiguous CD archive names fail transactionally, including
+    // if the other archive would have been usable.
+    fs::create_directory(cd / "STTNG.ZIP");
+    CHECK(!resources.open(installed, cd, error));
+    CHECK(error.find("STTNG.ZIP:") == 0 && !resources.locate("shared.db", loc));
+    fs::remove(cd / "STTNG.ZIP");
+    fs::create_symlink(cd / "STTNGINS.ZIP", cd / "STTNG.ZIP", ec);
+    if (!ec) {
+        CHECK(!resources.open(installed, cd, error));
+        CHECK(error.find("STTNG.ZIP:") == 0 && !resources.locate("shared.db", loc));
+        fs::remove(cd / "STTNG.ZIP");
+    } else std::printf("M514 archive link check skipped: creation not permitted\n");
+    makeZip(cd / "STTNG.ZIP", "shared.db", "main");
+    if (!fs::exists(cd / "sttng.zip")) {
+        makeZip(cd / "sttng.zip", "shared.db", "other");
+        CHECK(!resources.open(installed, cd, error));
+        CHECK(error.find("ambiguous") != std::string::npos && !resources.locate("shared.db", loc));
+        fs::remove(cd / "sttng.zip");
+    } else std::printf("M514 archive case collision skipped: case-insensitive fixture filesystem\n");
+    CHECK(resources.open(installed, cd, error));
+    CHECK(resources.read("shared.db", bytes, error, 4, &loc) && str(bytes) == "main");
+    CHECK(loc.origin == st::ResourceOrigin::MainArchive && error.empty());
     fs::remove_all(root);
-    std::printf("M508_SUMMARY suite=resources checks=%u failures=%d syntheticOnly=1\n", checks, failures);
+    std::printf("M514_SUMMARY suite=resources checks=%u failures=%d syntheticOnly=1\n", checks, failures);
     return failures ? 1 : 0;
 }

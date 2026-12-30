@@ -261,6 +261,98 @@ static void testConfigPersistence() {
     CHECK(readBytes(path) == "[demo]\npath=new path=with equals\n\n[reluva]\nlast_target=demo\n\n");
 }
 
+static void testFlatFiles() {
+    namespace disk = std::filesystem;
+    using Status = fs::FlatStatus;
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto root = disk::temp_directory_path() / ("reluva_flat_" + std::to_string(stamp));
+    if (!disk::create_directory(root)) { CHECK(false); return; }
+    struct Cleanup {
+        disk::path path;
+        ~Cleanup() { std::error_code ec; disk::remove_all(path, ec); }
+    } cleanup{root};
+    const auto selectedPath = root / "SAMPLE.DAT";
+    writeBytes(selectedPath, "abc");
+    auto found = fs::resolveFlatFile(root, "sample.dat");
+    CHECK(found.status == Status::Found && found.path == selectedPath && found.error.empty());
+    std::vector<uint8_t> bytes{0xaa};
+    std::string error = "stale";
+    CHECK(fs::readSelectedFile(found, bytes, error, 3));
+    CHECK(std::string(bytes.begin(), bytes.end()) == "abc" && error.empty());
+    CHECK(!fs::readSelectedFile(found, bytes, error, 2));
+    CHECK(bytes.empty() && !error.empty());
+    auto missing = fs::resolveFlatFile(root, "missing.dat");
+    CHECK(missing.status == Status::Missing && missing.path.empty() && !missing.error.empty());
+    CHECK(fs::resolveFlatFile(root / "absent", "sample.dat").status == Status::Inaccessible);
+    CHECK(fs::resolveFlatFile(selectedPath, "sample.dat").status == Status::Inaccessible);
+    CHECK(fs::resolveFlatFile({}, "sample.dat").status == Status::Invalid);
+    CHECK(fs::resolveFlatFile(disk::path(std::string("bad\0root", 8)), "sample.dat").status == Status::Invalid);
+    for (const auto& name : {std::string{}, std::string(".."), std::string("a/b"),
+         std::string("a\\b"), std::string("a:b"), std::string("a\0b", 3),
+         std::string("NUL.txt"), std::string("COM1.bin"), std::string("a."),
+         std::string("a "), std::string("a*")}) {
+        auto invalid = fs::resolveFlatFile(root, name);
+        CHECK(invalid.status == Status::Invalid && invalid.path.empty() && !invalid.error.empty());
+    }
+
+    // Create distinct case variants only if the fixture filesystem supports them.
+    const auto lower = root / "sample.dat";
+    if (!disk::exists(lower)) {
+        writeBytes(lower, "other");
+        for (const char* name : {"sample.dat", "SAMPLE.DAT", "Sample.Dat"}) {
+            auto collision = fs::resolveFlatFile(root, name);
+            CHECK(collision.status == Status::Ambiguous && collision.path.empty());
+        }
+        disk::remove(lower);
+        disk::create_directory(lower);
+        CHECK(fs::resolveFlatFile(root, "SAMPLE.DAT").status == Status::Ambiguous);
+        disk::remove(lower);
+    } else {
+        std::printf("M514 case collision check skipped: case-insensitive fixture filesystem\n");
+    }
+
+    disk::create_directory(root / "FOLDER.DAT");
+    CHECK(fs::resolveFlatFile(root, "folder.dat").status == Status::Invalid);
+    std::error_code ec;
+    disk::create_symlink(selectedPath, root / "LINK.DAT", ec);
+    if (!ec) {
+        CHECK(fs::resolveFlatFile(root, "link.dat").status == Status::Invalid);
+        disk::create_symlink(root / "absent", root / "DANGLING.DAT", ec);
+        if (!ec) CHECK(fs::resolveFlatFile(root, "dangling.dat").status == Status::Invalid);
+    } else {
+        std::printf("M514 link check skipped: creation unsupported or not permitted\n");
+    }
+
+#ifndef _WIN32
+    const auto denied = root / "denied";
+    disk::create_directory(denied);
+    disk::permissions(denied, disk::perms::none, disk::perm_options::replace, ec);
+    CHECK(!ec);
+    if (!ec) {
+        std::error_code probe;
+        disk::directory_iterator it(denied, probe);
+        if (probe)
+            CHECK(fs::resolveFlatFile(denied, "sample.dat").status == Status::Inaccessible);
+        else
+            std::printf("M514 directory permissions check skipped: effective access allowed\n");
+        disk::permissions(denied, disk::perms::owner_all, disk::perm_options::replace, ec);
+        CHECK(!ec);
+    }
+#endif
+    disk::remove(selectedPath);
+    CHECK(fs::inspectSelectedFile(found.path).status == Status::Inaccessible);
+    bytes = {0xaa};
+    CHECK(!fs::readSelectedFile(found, bytes, error, 100));
+    CHECK(bytes.empty() && !error.empty());
+    disk::create_directory(selectedPath);
+    CHECK(!fs::readSelectedFile(found, bytes, error, 100));
+    CHECK(bytes.empty() && !error.empty());
+    disk::remove(selectedPath);
+    writeBytes(selectedPath, "");
+    const auto empty = fs::resolveFlatFile(root, "sample.dat");
+    CHECK(fs::readSelectedFile(empty, bytes, error, 0) && bytes.empty() && error.empty());
+}
+
 static void testUtf16() {
     const uint16_t hello[] = {'H', 'i', ' ', 0x00e9, 0x20ac, 0xd83d, 0xde80}; // e-acute, euro, rocket
     CHECK(text::utf16leToUtf8(hello, 7) == "Hi \xc3\xa9\xe2\x82\xac\xf0\x9f\x9a\x80");
@@ -276,6 +368,7 @@ int main() {
     testFsAndDetection(tmp / "fs");
     testConfig(tmp / "cfg");
     testConfigPersistence();
+    testFlatFiles();
     if (failures)
         std::fprintf(stderr, "%d check(s) failed\n", failures);
     else

@@ -24,6 +24,7 @@ public:
     const ZipEntry* find(const std::string& name) const;
     bool read(const std::string& name, std::vector<uint8_t>& bytes, std::string& error,
               uint64_t maxBytes = 64ull * 1024 * 1024) const;
+    const std::filesystem::path& path() const { return path_; }
     size_t size() const { return entries_.size(); }
     const std::vector<ZipEntry>& entries() const { return entries_; }
 private:

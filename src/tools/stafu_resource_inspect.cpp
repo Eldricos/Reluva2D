@@ -49,12 +49,8 @@ int stafuInspectResource(const char* installed, const char* cd, const char* name
         return 1;
     }
     reluva::stafu::ResourceLocation location{};
-    if (!manager.locate(name, location)) {
-        std::fprintf(stderr, "resource-inspect: resource not found or invalid name\n");
-        return 1;
-    }
     std::vector<uint8_t> bytes;
-    if (!manager.read(name, bytes, error)) {
+    if (!manager.read(name, bytes, error, 64ull * 1024 * 1024, &location)) {
         std::fprintf(stderr, "resource-inspect: %s\n", error.c_str());
         return 1;
     }

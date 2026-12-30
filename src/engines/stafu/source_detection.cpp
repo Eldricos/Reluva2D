@@ -24,13 +24,15 @@ SourceDetection checkFiles(const std::filesystem::path& root, DetectedSourceKind
     }
 
     for (const char* name : names) {
-        const auto file = fs::findFile(root, name);
-        if (!file) {
+        const auto file = fs::resolveFlatFile(root, name);
+        if (file.status != fs::FlatStatus::Found) {
+            if (file.status != fs::FlatStatus::Missing)
+                result.errors.push_back(std::string(name) + ": " + file.error);
             result.missing.emplace_back(name);
             continue;
         }
         ec.clear();
-        const auto size = std::filesystem::file_size(*file, ec);
+        const auto size = std::filesystem::file_size(file.path, ec);
         if (ec || size == 0) {
             result.errors.push_back(std::string("Cannot verify nonempty file: ") + name);
             result.missing.emplace_back(name);

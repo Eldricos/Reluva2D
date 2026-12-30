@@ -22,7 +22,7 @@ struct SourceDetection {
 };
 
 // Checks a small set of file names independently observed in the original
-// installed-game and CD inventories. Case-insensitive and read-only.
+// installed-game and CD inventories. Case-insensitive, ambiguity-rejecting and read-only.
 // No file hashes or CD archive parsing required. Source may be incomplete.
 SourceDetection detectSource(const std::filesystem::path& root, DetectedSourceKind kind);
 const char* statusName(DetectionStatus status);

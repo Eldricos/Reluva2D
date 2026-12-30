@@ -13,8 +13,9 @@ int stafuResourceTest(const char* installed, const char* cd, const char* name) {
         return 1;
     }
     reluva::stafu::ResourceLocation location{};
-    if (!resources.locate(name, location)) {
-        std::fprintf(stderr, "resource-test: FAIL: resource not found: %s\n", name);
+    std::vector<uint8_t> bytes;
+    if (!resources.read(name, bytes, error, 64ull * 1024 * 1024, &location)) {
+        std::fprintf(stderr, "resource-test: FAIL reading %s: %s\n", name, error.c_str());
         return 1;
     }
     const char* origin = "unknown";
@@ -22,12 +23,6 @@ int stafuResourceTest(const char* installed, const char* cd, const char* name) {
     case reluva::stafu::ResourceOrigin::InstalledFile: origin = "installed file"; break;
     case reluva::stafu::ResourceOrigin::MainArchive: origin = "STTNG.ZIP"; break;
     case reluva::stafu::ResourceOrigin::InstallerArchive: origin = "STTNGINS.ZIP"; break;
-    }
-    std::vector<uint8_t> bytes;
-    if (!resources.read(name, bytes, error)) {
-        std::fprintf(stderr, "resource-test: FAIL reading %s from %s: %s\n",
-                     name, origin, error.c_str());
-        return 1;
     }
     std::printf("PASS: %s  source=%s  size=%llu bytes\n", name, origin,
                 static_cast<unsigned long long>(bytes.size()));

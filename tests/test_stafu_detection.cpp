@@ -48,6 +48,19 @@ void test(const std::filesystem::path& root) {
     CHECK(st::sourceDiagnostic(empty).find("Cannot verify nonempty file: COMPUTER.DB") != std::string::npos);
     CHECK(st::sourceDiagnostic(empty).find("Missing or invalid: COMPUTER.DB") != std::string::npos);
     write(root, "COMPUTER.DB");
+    if (!std::filesystem::exists(root / "computer.db")) {
+        write(root, "computer.db");
+        const auto ambiguous = st::detectSource(root, st::DetectedSourceKind::InstalledGame);
+        CHECK(ambiguous.status == st::DetectionStatus::Incomplete);
+        CHECK(st::sourceDiagnostic(ambiguous).find("ambiguous") != std::string::npos);
+        std::filesystem::remove(root / "computer.db");
+    } else std::printf("M514 marker collision skipped: case-insensitive fixture filesystem\n");
+    std::filesystem::remove(root / "COMPUTER.DB");
+    std::filesystem::create_directory(root / "COMPUTER.DB");
+    const auto invalid = st::detectSource(root, st::DetectedSourceKind::InstalledGame);
+    CHECK(invalid.status == st::DetectionStatus::Incomplete && !invalid.errors.empty());
+    std::filesystem::remove(root / "COMPUTER.DB");
+    write(root, "COMPUTER.DB");
     CHECK(st::detectSource(root, st::DetectedSourceKind::CdContents).status == st::DetectionStatus::Unknown);
 
     std::filesystem::remove_all(root);
@@ -69,6 +82,6 @@ void test(const std::filesystem::path& root) {
 
 int main() {
     test(std::filesystem::temp_directory_path() / "reluva_stafu_detection_tests");
-    std::printf("M509_SUMMARY suite=detection checks=%u failures=%d syntheticOnly=1\n", checks, failures);
+    std::printf("M514_SUMMARY suite=detection checks=%u failures=%d syntheticOnly=1\n", checks, failures);
     return failures ? 1 : 0;
 }
