@@ -102,7 +102,10 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     ImGui::Separator();
 
     const float buttonsWidth = 200.0f * ImGui::GetStyle().FontScaleDpi;
-    const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y;
+    // Reserve a scrollable, wrapped diagnostic area rather than clipping long
+    // missing-file lists and paths in the original single-line footer.
+    const float footer = 3.0f * ImGui::GetTextLineHeightWithSpacing() +
+                         2.0f * ImGui::GetStyle().ItemSpacing.y;
 
     // Game list
     ImGui::BeginChild("games", ImVec2(-buttonsWidth, -footer), ImGuiChildFlags_Borders);
@@ -127,8 +130,9 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     const ImVec2 bsize(-1, 0);
     const bool haveSelection = config_.hasSection(selected_) && selected_ != Config::kGlobalSection;
 
+    const bool stafuSelection = haveSelection && config_.get(selected_, "engine") == "stafu";
     ImGui::BeginDisabled(!haveSelection);
-    if (ImGui::Button("Start", bsize))
+    if (ImGui::Button(stafuSelection ? "Open Prototype" : "Start", bsize))
         launch = targetFromConfig(selected_);
     ImGui::EndDisabled();
 
@@ -181,8 +185,12 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
 
     // Status bar
     ImGui::Separator();
-    ImGui::TextUnformatted(installRunning_ ? "Installing STAFU from CD folder; please wait..." :
+    ImGui::BeginChild("launcher-status", ImVec2(0, 0));
+    ImGui::TextWrapped("%s", installRunning_ ? "Installing STAFU from CD folder; please wait..." :
                            (status_.empty() ? "Ready." : status_.c_str()));
+    if (stafuSelection)
+        ImGui::TextWrapped("STAFU prototype: gameplay and save/load are not implemented.");
+    ImGui::EndChild();
 
     // Several games matched one folder: let the user pick.
     if (!pendingChoices_.empty()) {
@@ -213,7 +221,8 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
             ImGui::TextUnformatted("Detected: Star Trek: The Next Generation - A Final Unity");
             ImGui::Text("Source: %s", confirmedInstallSource_.c_str());
             ImGui::TextUnformatted("Destination: games/stafu");
-            ImGui::TextWrapped("This installation recipe is verified for one reference release.");
+            ImGui::TextWrapped("Candidate source only. Installation is limited to one reference release; "
+                               "gameplay and save/load are not implemented.");
             if (!installBlockedReason_.empty()) {
                 ImGui::Separator();
                 ImGui::TextWrapped("%s", installBlockedReason_.c_str());
@@ -281,18 +290,27 @@ void Launcher::handlePickedFolder() {
         }
         const auto cd = stafu::detectSource(*folder, stafu::DetectedSourceKind::CdContents);
         if (cd.status != stafu::DetectionStatus::Recognized) {
-            status_ = "Folder does not contain a recognized STAFU CD source.";
+            status_ = stafu::sourceDiagnostic(cd);
             return;
         }
         config_.set(target, "cd_path", *folder);
-        if (Error err = config_.save()) status_ = err.message;
-        else status_ = "STAFU CD source configured for " + target;
+        if (Error err = config_.save()) status_ = "CD folder changed in memory, but could not save settings: " + err.message;
+        else status_ = "STAFU CD candidate configured for " + target + "; content not validated.";
         return;
     }
 
     auto found = detectGames(*folder);
     if (found.empty()) {
-        status_ = "No supported game found in " + *folder;
+        const auto installed = stafu::detectSource(*folder, stafu::DetectedSourceKind::InstalledGame);
+        const auto cd = stafu::detectSource(*folder, stafu::DetectedSourceKind::CdContents);
+        if (cd.status == stafu::DetectionStatus::Recognized)
+            status_ = stafu::sourceDiagnostic(cd) + " Use Install from Source... instead of Add Game.";
+        else if (!installed.found.empty() || !installed.errors.empty())
+            status_ = stafu::sourceDiagnostic(installed);
+        else if (!cd.found.empty() || !cd.errors.empty())
+            status_ = stafu::sourceDiagnostic(cd);
+        else
+            status_ = "No supported game found in " + *folder;
     } else if (found.size() == 1) {
         addGame(found.front(), *folder);
     } else {
@@ -329,7 +347,7 @@ void Launcher::inspectInstallSource(const std::string& folder) {
     // register their own recognizers and installation handlers here.
     const auto cd = stafu::detectSource(folder, stafu::DetectedSourceKind::CdContents);
     if (cd.status != stafu::DetectionStatus::Recognized) {
-        status_ = "No supported installable game detected in the selected source folder.";
+        status_ = stafu::sourceDiagnostic(cd);
         return;
     }
     confirmedInstallSource_ = folder;
@@ -347,7 +365,7 @@ void Launcher::startStafuInstall(const std::string& cdFolder) {
     }
     const auto detection = stafu::detectSource(cdFolder, stafu::DetectedSourceKind::CdContents);
     if (detection.status != stafu::DetectionStatus::Recognized) {
-        status_ = "Selected folder is not a recognized STAFU CD source.";
+        status_ = stafu::sourceDiagnostic(detection);
         return;
     }
     installDestination_ = fs::path("games") / "stafu";
@@ -383,21 +401,22 @@ void Launcher::finishStafuInstall() {
     installFinished_ = false;
     installRunning_ = false;
     if (installResult_ != 0) {
-        status_ = "STAFU installation failed. Check console output and staging folders.";
+        status_ = "STAFU installation reported a failure. Check console output and the managed "
+                  "destination or retained working paths before retrying. Do not delete uninspected files.";
         return;
     }
     const auto found = detectGames(installDestination_);
     for (const auto& game : found) {
         if (game.engineId == "stafu") {
-            addGame(game, installDestination_.string());
-            status_ = "STAFU installed and added. Gameplay is not yet implemented.";
+            if (addGame(game, installDestination_.string()))
+                status_ = "STAFU installed and registered. Gameplay is not yet implemented.";
             return;
         }
     }
     status_ = "STAFU installed, but launcher detection did not recognize it.";
 }
 
-void Launcher::addGame(const DetectedGame& game, const std::string& path) {
+bool Launcher::addGame(const DetectedGame& game, const std::string& path) {
     std::string name = game.gameId;
     for (int n = 2; config_.hasSection(name); ++n)
         name = game.gameId + "-" + std::to_string(n);
@@ -408,11 +427,15 @@ void Launcher::addGame(const DetectedGame& game, const std::string& path) {
     config_.set(name, "language", game.language);
     config_.set(name, "platform", game.platform);
     config_.set(name, "path", path);
-    if (Error err = config_.save())
-        status_ = err.message;
-    else
-        status_ = "Added " + game.description;
     selected_ = name;
+    if (Error err = config_.save()) {
+        status_ = "Added in memory, but could not save settings: " + err.message;
+        return false;
+    }
+    status_ = "Added " + game.description;
+    if (game.engineId == "stafu")
+        status_ += " (candidate only; gameplay not implemented).";
+    return true;
 }
 
 GameTarget Launcher::targetFromConfig(const std::string& name) const {

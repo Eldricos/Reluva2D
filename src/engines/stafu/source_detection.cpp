@@ -68,4 +68,27 @@ const char* statusName(DetectionStatus status) {
     return "unknown";
 }
 
+std::string sourceDiagnostic(const SourceDetection& source) {
+    const bool installed = source.kind == DetectedSourceKind::InstalledGame;
+    std::string message = installed ? "Installed source: " : "CD source: ";
+    message += statusName(source.status);
+    message += " (" + std::to_string(source.found.size()) +
+               (source.found.size() == 1 ? " marker found)." : " markers found).");
+    if (!source.missing.empty()) {
+        message += " Missing or invalid: ";
+        for (size_t i = 0; i < source.missing.size(); ++i) {
+            if (i) message += ", ";
+            message += source.missing[i];
+        }
+        message += ".";
+    }
+    for (const auto& error : source.errors) message += " " + error + ".";
+    if (source.status == DetectionStatus::Recognized)
+        message += " Candidate only; integrity and playability are not verified.";
+    else
+        message += installed ? " Choose the installed files folder." :
+                               " Choose the CD contents folder (not an ISO file).";
+    return message;
+}
+
 } // namespace reluva::stafu

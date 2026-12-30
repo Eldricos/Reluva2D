@@ -26,5 +26,8 @@ struct SourceDetection {
 // No file hashes or CD archive parsing required. Source may be incomplete.
 SourceDetection detectSource(const std::filesystem::path& root, DetectedSourceKind kind);
 const char* statusName(DetectionStatus status);
+// Human-readable diagnostic shared by the command-line and launcher paths.
+// Recognition is a filename/size check, never an integrity or gameplay claim.
+std::string sourceDiagnostic(const SourceDetection& source);
 
 } // namespace reluva::stafu

@@ -333,6 +333,15 @@ if(RELUVA_BUILD_TESTS)
     target_link_libraries(reluva_stafu_detection_tests PRIVATE reluva_engines reluva_warnings)
     add_test(NAME stafu_detection COMMAND reluva_stafu_detection_tests)
 
+    # M509: exercise the actual diagnostic executable with authored markers.
+    find_package(Python3 QUIET COMPONENTS Interpreter)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME stafu_detection_smoke
+            COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stafu-detection-smoke.py"
+                    "$<TARGET_FILE:reluva-stafu-detect>")
+        set_tests_properties(stafu_detection_smoke PROPERTIES LABELS "stafu;diagnostic" TIMEOUT 30)
+    endif()
+
     add_executable(reluva_stafu_zip_tests tests/test_stafu_zip.cpp)
     target_link_libraries(reluva_stafu_zip_tests PRIVATE reluva_engines reluva_warnings)
     add_test(NAME stafu_zip COMMAND reluva_stafu_zip_tests)

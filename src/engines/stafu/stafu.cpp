@@ -32,8 +32,8 @@ public:
         const auto detection = stafu::detectSource(
             target_.path, stafu::DetectedSourceKind::InstalledGame);
         if (detection.status != stafu::DetectionStatus::Recognized)
-            return Error::fail("STAFU installed game files are missing or incomplete at: " +
-                               target_.path.string());
+            return Error::fail("STAFU source at " + target_.path.string() + ": " +
+                               stafu::sourceDiagnostic(detection));
 
         // A managed install can keep CD contents under <install>/cd.
         // Do not guess sibling directory names or mutate original game data.
@@ -50,8 +50,8 @@ public:
             const auto cdDetection = stafu::detectSource(
                 cdRoot, stafu::DetectedSourceKind::CdContents);
             if (cdDetection.status != stafu::DetectionStatus::Recognized)
-                return Error::fail("STAFU CD source files are missing or incomplete at: " +
-                                   cdRoot.string());
+                return Error::fail("STAFU source at " + cdRoot.string() + ": " +
+                                   stafu::sourceDiagnostic(cdDetection));
         }
 
         stafu::ResourceManager resources;

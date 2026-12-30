@@ -25,5 +25,6 @@ int main(int argc, char** argv) {
         std::printf("MISSING %s\n", name.c_str());
     for (const auto& error : result.errors)
         std::fprintf(stderr, "ERROR   %s\n", error.c_str());
+    std::printf("Summary: %s\n", reluva::stafu::sourceDiagnostic(result).c_str());
     return result.status == reluva::stafu::DetectionStatus::Recognized ? 0 : 1;
 }
