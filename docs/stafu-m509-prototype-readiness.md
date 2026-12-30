@@ -58,11 +58,11 @@ M509_SUMMARY suite=cli cases=11 failures=0 syntheticOnly=1
 
 There is no local MSVC, CMake/CTest, or graphical launcher validation in this environment. Hosted CI should preserve the prior registrations and add one smoke test when Python is found: 109 Windows CTests, 3 isolated synthetic Linux, 1 isolated managed-import Linux. The standalone CLI check also runs without the SDL/ImGui launcher; no new Linux CI job is added.
 
-## Manual verification checklist (not yet executed)
+## Original manual verification checklist
 
 Perform these in a disposable test workspace/configuration, never against an existing managed destination. Do not install fake fixtures or change original files. The command-line smoke requires no interactive UI.
 
-- [ ] Full CI passes, including the new detection smoke test.
+- [x] Full CI passes, including the new detection smoke test.
 - [ ] Open the launcher, verify other engine targets still show Start, and a selected STAFU target shows Open Prototype and a visible capability notice.
 - [ ] Add Game on an empty folder gives no supported game; selecting an incomplete marker folder lists missing/invalid files. A recognized CD-marker folder directs the operator to Install from Source.
 - [ ] Set CD Folder on an incomplete candidate shows actionable missing-marker text without changing the saved CD setting.
@@ -75,3 +75,8 @@ Perform these in a disposable test workspace/configuration, never against an exi
 ## Disposition
 
 Local detection diagnostics and smoke verification are complete; full Windows integrated compilation, CTest and interactive acceptance are pending. This is not a declaration of game readiness or playability. M510 should address the evidence-maintenance checkpoint after M509 CI acceptance.
+
+
+## Acceptance follow-up (M511)
+
+[CI run 52808916954](https://github.com/Eldricos/Reluva2D/actions/runs/52808916954) completed successfully: Windows 109/109, isolated Linux synthetic reader 3/3 and managed import 1/1. On 2026-12-30 the operator reported: “M509 Launcher works as mentioned above.” The launcher milestone is accepted on the basis of this overall manual confirmation and hosted CI. No separate per-item transcript was supplied; the remaining individual checklist boxes are preserved as originally recorded rather than retroactively asserting each exceptional-path test was performed. This acceptance does not establish actual installation or gameplay compatibility. See [M511](stafu-m511-development-roadmap.md).

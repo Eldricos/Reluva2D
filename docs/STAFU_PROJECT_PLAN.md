@@ -3,7 +3,7 @@
 **Project:** Clean-room reimplementation of *Star Trek: The Next Generation – A Final Unity* (STAFU) in Reluva2D  
 **Repository:** https://github.com/Eldricos/Reluva2D  
 **Working branch:** `feature/stafu-engine`  
-**Status (M506):** Source handling and a runtime prototype exist; synthetic reader foundation accepted after M505 CI. See the [current readiness review and prioritized roadmap](stafu-m506-readiness-review.md). This document preserves the original planning decisions; it is not a claim of playable compatibility.
+**Status (M511):** M506–M510 are accepted; source handling and a runtime prototype exist, with 109 Windows and 4 isolated Linux tests passing at M510. See the [current development roadmap](stafu-m511-development-roadmap.md). This document preserves the original project intentions and historical decisions; it is not an implementation commitment or a claim of playable compatibility.
 
 ## 1. Goal and scope
 
@@ -126,15 +126,17 @@ Determine whether the original installer created configuration or setup files, s
 - Test detection, inventory, import verification, failure handling, and retry behavior.
 - Focus first on a complete playable Windows implementation; consider other platforms after the core is reliable.
 
-## 7. Immediate next task (updated at M506)
+## 7. Immediate next task (updated at M511)
 
-The original immediate task was Phase 1 source detection and inventory; that functionality now exists with registered regression tests. The current recommended next milestone is **M507 — Managed import safety and regression coverage**, using original synthetic filesystem fixtures rather than game files. Verify the current generic staging, validation, source preservation, collision protection, failure reporting and recovery contracts with explicit tests. See [M506](stafu-m506-readiness-review.md) for scope and acceptance criteria.
+M506–M510 closed the readiness, managed-directory staging, resource-access failure handling, prototype diagnostics and evidence-maintenance phase. M509 launcher behavior was confirmed by the operator; M510 CI passed. Historical reports and limitations remain preserved.
 
-Do not infer original installer behavior from file matches, promote a prototype to a playable state, or reopen graph/codec hypotheses solely to create another diagnostic milestone. Keep future work focused on independently specified generic infrastructure and verified evidence.
+The next concrete milestone is **M512 — Configuration persistence and error contract**, beginning with the currently shared INI configuration component. The [M511 development roadmap](stafu-m511-development-roadmap.md) defines the proposed subsequent priorities, dependencies and measurable acceptance gates. Use independently authored temporary files and test doubles, preserve public interfaces and other engine behavior, and make each milestone contingent on its own regression results.
+
+Do not infer original installer behavior from file matches, promote a prototype to a playable state, or reopen graph/codec hypotheses solely to create another diagnostic milestone. The active roadmap is limited to reusable infrastructure, independently specified contracts and original synthetic fixtures. It does not schedule recreation of specific game content, behavior or assets.
 
 ## 8. Decisions not yet made
 
-The following list records the original planning uncertainties. The M506 readiness review supersedes its status: some detection/import choices exist for the reference release, while broader compatibility and requirements remain unverified:
+The following list records the original planning uncertainties. The M511 roadmap supersedes its status (with the M506 readiness review retained as historical evidence): some detection/import choices exist for the reference release, while broader compatibility and requirements remain unverified:
 - exact file signatures and rules that positively identify STAFU sources;
 - the final hash algorithm and whether existing hash helpers are sufficient;
 - the exact set of CD and installed files needed for a playable game;

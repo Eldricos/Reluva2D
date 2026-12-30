@@ -66,3 +66,8 @@ The negative checks deliberately removed one evidence path and changed one curat
 ## Next gate
 
 M510 completes the bounded evidence-maintenance checkpoint. M506's roadmap is exhausted through M510; do not invent M511 as another historical research sweep. Prioritize the remaining M509 manual launcher checks, then select a distinct generic project infrastructure or independently authored application requirement with measurable acceptance. Unavailable historical outputs may be supplied later and their exact bytes verified without revising prior observations.
+
+
+## Acceptance follow-up (M511)
+
+[CI run 52831676159](https://github.com/Eldricos/Reluva2D/actions/runs/52831676159) for `8af9af6bcb210600f0e8d4eae4fb3de263a90e2d` completed successfully: Windows 109/109, isolated Linux synthetic reader 3/3 and managed import 1/1. The operator also confirmed M509 launcher behavior. M510 and the M506–M510 phase are accepted. The unavailable original-output/archive items remain unavailable, not resolved by CI. The next [M511 development roadmap](stafu-m511-development-roadmap.md) supersedes the historical next gate above.
