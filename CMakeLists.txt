@@ -144,6 +144,18 @@ add_executable(reluva
     src/tools/stafu_install_from_cd.cpp)
 target_link_libraries(reluva PRIVATE reluva_host reluva_engines imgui SDL3::SDL3 reluva_warnings reluva_managed_import)
 
+# Real SDL integration on the existing full-build lane, with forced dummy
+# video/audio and software rendering in the test itself. No game data needed.
+if(RELUVA_BUILD_TESTS)
+    add_executable(reluva_sdl_smoke
+        tests/test_sdl_smoke.cpp
+        src/backends/sdl3/sdl_system.cpp
+        src/engines/testbed/testbed.cpp)
+    target_link_libraries(reluva_sdl_smoke PRIVATE reluva_host SDL3::SDL3 reluva_warnings)
+    add_test(NAME sdl_backend_smoke COMMAND reluva_sdl_smoke)
+    set_tests_properties(sdl_backend_smoke PROPERTIES TIMEOUT 30)
+endif()
+
 # --- developer tools -----------------------------------------------------------
 add_executable(reluva-tool
     src/tools/reluva_tool.cpp

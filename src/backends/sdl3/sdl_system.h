@@ -33,6 +33,10 @@ public:
     Error initGraphics(int width, int height, PixelFormat format) override;
     void setPalette(const Color* colors, int start, int count) override;
     void updateScreen(const Surface& surface) override;
+    // Checked upload and draw without presenting. The ordinary updateScreen
+    // path uses this too; readback diagnostics can inspect the rendered frame
+    // before SDL invalidates the backbuffer at presentation.
+    Error drawFrame(const Surface& surface);
     void setWindowTitle(const std::string& title) override;
     bool pollEvent(Event& event) override;
     uint64_t getMillis() const override;

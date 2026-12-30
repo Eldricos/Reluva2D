@@ -108,24 +108,30 @@ void SdlSystem::resetForLauncher() {
 }
 
 Error SdlSystem::initGraphics(int width, int height, PixelFormat format) {
+    if (width <= 0 || height <= 0)
+        return Error::fail("Invalid graphics dimensions");
     if (gameTexture_)
         SDL_DestroyTexture(gameTexture_);
+    gameTexture_ = nullptr;
+    gameW_ = gameH_ = 0;
     gameTexture_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_RGBA32,
                                      SDL_TEXTUREACCESS_STREAMING, width, height);
     if (!gameTexture_)
         return Error::fail(std::string("SDL_CreateTexture failed: ") + SDL_GetError());
-    SDL_SetTextureScaleMode(gameTexture_, SDL_SCALEMODE_NEAREST);
 
+    if (!SDL_SetTextureScaleMode(gameTexture_, SDL_SCALEMODE_NEAREST) ||
+        !SDL_SetRenderLogicalPresentation(renderer_, width, height, SDL_LOGICAL_PRESENTATION_LETTERBOX)) {
+        const auto error = Error::fail(std::string("SDL graphics setup failed: ") + SDL_GetError());
+        SDL_DestroyTexture(gameTexture_);
+        gameTexture_ = nullptr;
+        return error;
+    }
     gameW_ = width;
     gameH_ = height;
     gameFormat_ = format;
     convertBuffer_.assign(static_cast<size_t>(width) * height, 0);
     for (int i = 0; i < 256; ++i)
         palette_[i] = packRgba(0, 0, 0, 255);
-
-    // Letterbox the game framebuffer into the window at any size, and map
-    // mouse coordinates back into framebuffer pixels.
-    SDL_SetRenderLogicalPresentation(renderer_, width, height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
     return Error::success();
 }
 
@@ -134,10 +140,15 @@ void SdlSystem::setPalette(const Color* colors, int start, int count) {
         palette_[start + i] = packRgba(colors[i].r, colors[i].g, colors[i].b, 255);
 }
 
-void SdlSystem::updateScreen(const Surface& surface) {
+Error SdlSystem::drawFrame(const Surface& surface) {
     if (!gameTexture_ || surface.w != gameW_ || surface.h != gameH_ || surface.format != gameFormat_)
-        return;
+        return Error::fail("Framebuffer does not match active graphics");
+    if (surface.pitch <= 0 ||
+        static_cast<size_t>(surface.pitch) < static_cast<size_t>(surface.w) * bytesPerPixel(surface.format) ||
+        surface.pixels.size() / static_cast<size_t>(surface.pitch) < static_cast<size_t>(surface.h))
+        return Error::fail("Incomplete framebuffer");
 
+    bool uploaded = false;
     if (surface.format == PixelFormat::CLUT8) {
         for (int y = 0; y < surface.h; ++y) {
             const uint8_t* src = surface.row(y);
@@ -145,15 +156,24 @@ void SdlSystem::updateScreen(const Surface& surface) {
             for (int x = 0; x < surface.w; ++x)
                 dst[x] = palette_[src[x]];
         }
-        SDL_UpdateTexture(gameTexture_, nullptr, convertBuffer_.data(), gameW_ * 4);
+        uploaded = SDL_UpdateTexture(gameTexture_, nullptr, convertBuffer_.data(), gameW_ * 4);
     } else {
-        SDL_UpdateTexture(gameTexture_, nullptr, surface.pixels.data(), surface.pitch);
+        uploaded = SDL_UpdateTexture(gameTexture_, nullptr, surface.pixels.data(), surface.pitch);
     }
 
-    SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
-    SDL_RenderClear(renderer_);
-    SDL_RenderTexture(renderer_, gameTexture_, nullptr, nullptr);
-    SDL_RenderPresent(renderer_);
+    if (!uploaded || !SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255) ||
+        !SDL_RenderClear(renderer_) || !SDL_RenderTexture(renderer_, gameTexture_, nullptr, nullptr))
+        return Error::fail(std::string("SDL frame draw failed: ") + SDL_GetError());
+    return Error::success();
+}
+
+void SdlSystem::updateScreen(const Surface& surface) {
+    if (Error err = drawFrame(surface)) {
+        SDL_Log("%s", err.message.c_str());
+        return;
+    }
+    if (!SDL_RenderPresent(renderer_))
+        SDL_Log("SDL_RenderPresent failed: %s", SDL_GetError());
 }
 
 void SdlSystem::setWindowTitle(const std::string& title) { SDL_SetWindowTitle(window_, title.c_str()); }
@@ -225,12 +245,19 @@ void SDLCALL SdlSystem::audioThunk(void* userdata, SDL_AudioStream* stream, int 
 
 Error SdlSystem::startAudio(AudioCallback callback) {
     stopAudio();
+    if (!callback) return Error::fail("Missing audio callback");
     audioCallback_ = std::move(callback);
     const SDL_AudioSpec spec{SDL_AUDIO_S16, 2, kAudioRate};
     audioStream_ = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, audioThunk, this);
-    if (!audioStream_)
+    if (!audioStream_) {
+        audioCallback_ = nullptr;
         return Error::fail(std::string("Cannot open audio: ") + SDL_GetError());
-    SDL_ResumeAudioStreamDevice(audioStream_);
+    }
+    if (!SDL_ResumeAudioStreamDevice(audioStream_)) {
+        const auto error = Error::fail(std::string("Cannot resume audio: ") + SDL_GetError());
+        stopAudio();
+        return error;
+    }
     return Error::success();
 }
 
