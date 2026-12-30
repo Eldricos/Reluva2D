@@ -1,27 +1,37 @@
 # STAFU experiment index
 
-This index records milestone coverage and **does not claim all historical TXT outputs are in GitHub**. Script links are by naming convention; check the repository for individual paths.
+This index records milestone coverage and **does not claim all historical TXT outputs are in GitHub**. M506 verified the curated archive manifests and file listings: [207 earlier reports](results/EARLY-INDEX.md) and [122 M326–M447 reports](results/INDEX.md) are present as curated evidence, not raw TXT backups. Script links are by naming convention; check the repository for individual paths.
 
 | Milestones | Investigation | Key retained conclusion | Output archive status |
 |---|---|---|---|
-| Initial archive/inventory tests | ZIP, sidecar, installed/CD resources | 14,647 entries; matching central directories; resource loader verified | Pending |
-| RM_M183–M197 | Palette, dispatcher, Huffman helper | Static helper/call/fixup evidence, no proven SPR decoder | Pending |
-| M278–M325 | SPR record2 alignments/boundaries | Competing record hypotheses; no final decoder | Pending |
-| M327–M348 | Resource-object reads/seeks | Resource infrastructure candidates | Pending |
-| M349–M384 | LE fixups | LE relocation/fixup structure examined | Pending |
-| M385–M419 | DOS4GW loader | Loader structure examined | Pending |
-| M420–M427 | SPR strings, object2 table, reference | Table candidate; logging function not decoder | Pending |
-| M428–M439 | Caller ranking, lifecycle, stream I/O | Generic object and file helpers | Pending |
-| M440 | DOS read caller provenance | 23 raw caller candidates | Pending |
-| M441 | Stream read consumers | 0x7E684 stream read paths | Pending |
-| M442 | Buffered reader consumers | 0x89924 generic buffered transfer | Pending |
-| M443 | Stream transfer provenance | Three direct 0x89924 callers | Pending |
-| M444 | Buffered control semantics | 0x89801, 0x89D94 and state getters | Pending |
-| M445 | Buffered byte consumers | No verified bit decoder; 0x89BF6 indexed getter | Pending |
-| M446 | Buffered transfer caller semantics | 0x7BF23, 0x7BFF5, 0x7C016 confirmed | Pending |
-| M447 | Buffered control helper classification | 0x8C536 graphical-state candidate; +0x44 and +0x38 getters | Pending |
+| Initial archive/inventory tests | ZIP, sidecar, installed/CD resources | 14,647 entries; matching central directories; resource loader verified | See early inventory; exact raw output not verified |
+| RM_M183–M197 | Palette, dispatcher, Huffman helper | Static helper/call/fixup evidence, no proven SPR decoder | See early inventory; exact raw output not verified |
+| M278–M325 | SPR record2 alignments/boundaries | Competing record hypotheses; no final decoder | Curated early archive; raw TXT not archived |
+| M327–M348 | Resource-object reads/seeks | Resource infrastructure candidates | Curated M326–M447 archive; raw TXT not archived |
+| M349–M384 | LE fixups | LE relocation/fixup structure examined | Curated M326–M447 archive; raw TXT not archived |
+| M385–M419 | DOS4GW loader | Loader structure examined | Curated M326–M447 archive; raw TXT not archived |
+| M420–M427 | SPR strings, object2 table, reference | Table candidate; logging function not decoder | Curated M326–M447 archive; raw TXT not archived |
+| M428–M439 | Caller ranking, lifecycle, stream I/O | Generic object and file helpers | Curated M326–M447 archive; raw TXT not archived |
+| M440 | DOS read caller provenance | 23 raw caller candidates | Curated M326–M447 archive; raw TXT not archived |
+| M441 | Stream read consumers | 0x7E684 stream read paths | Curated M326–M447 archive; raw TXT not archived |
+| M442 | Buffered reader consumers | 0x89924 generic buffered transfer | Curated M326–M447 archive; raw TXT not archived |
+| M443 | Stream transfer provenance | Three direct 0x89924 callers | Curated M326–M447 archive; raw TXT not archived |
+| M444 | Buffered control semantics | 0x89801, 0x89D94 and state getters | Curated M326–M447 archive; raw TXT not archived |
+| M445 | Buffered byte consumers | No verified bit decoder; 0x89BF6 indexed getter | Curated M326–M447 archive; raw TXT not archived |
+| M446 | Buffered transfer caller semantics | 0x7BF23, 0x7BFF5, 0x7C016 confirmed | Curated M326–M447 archive; raw TXT not archived |
+| M447 | Buffered control helper classification | 0x8C536 graphical-state candidate; +0x44 and +0x38 getters | Curated M326–M447 archive; raw TXT not archived |
 
-## Exact recent scripts and outputs
+## Later milestones (M448–M506)
+
+| Milestones | Scope | Retained outcome / evidence |
+|---|---|---|
+| M448–M472 | Structural statistics and alignment observations | Marker-uniformity/dimensions/size hypotheses rejected for the tested sample; no format grammar or decoder established. Scripts located; complete report cross-reference not yet verified. |
+| M473–M500 | Graph robustness studies | [M500 comparative summary](../../stafu-m500-graph-research-summary.md); 70 profiles, 5,096 triple trials; graph optimization closed. Scripts located, raw reports not claimed archived. |
+| M501–M503 | Synthetic parser/reader validation | [M501](../../stafu-m501-synthetic-format-validation.md), [M502](../../stafu-m502-synthetic-reader-differential.md), [M503](../../stafu-m503-native-reader-validation.md); accepted as original synthetic tests only. |
+| M504–M505 | CTest integration and parser safety | [M504](../../stafu-m504-ctest-integration.md), [M505](../../stafu-m505-parser-contract.md); M505 CI Windows 107/107, Linux isolated 3/3; synthetic phase closed. |
+| M506 | Readiness review | [Evidence audit and proposed priorities](../../stafu-m506-readiness-review.md). No new original-resource experiment. |
+
+## Exact M440–M447 scripts and outputs
 
 | Milestone | Script in repository | User-run TXT filename |
 |---|---|---|
@@ -38,6 +48,8 @@ This index records milestone coverage and **does not claim all historical TXT ou
 - [x] Research page structure and curated findings
 - [x] Explicit uncertainty/confidence policy
 - [x] Recent script/output mapping
-- [ ] Complete sanitized TXT outputs imported to `results/`
-- [ ] Older milestone-by-milestone index and output mapping verified against repository
+- [x] Curated evidence paths and both manifests verified in M506 (329 reports, not raw backups)
+- [ ] Full permitted sanitized TXT preservation, where available and appropriate
+- [x] M243–M447 numbered coverage and evidence paths checked (plus earlier unnumbered reports)
+- [ ] Complete M448+ milestone-by-milestone historical report mapping
 - [ ] Automated cross-reference of milestone to script, input SHA, and output SHA

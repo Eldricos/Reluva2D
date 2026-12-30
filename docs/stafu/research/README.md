@@ -31,6 +31,9 @@ This is the durable research index for the clean-room STAFU engine. It records o
 - [Stream and file I/O](stream-and-file-io.md)
 - [Animation and object state](animation-and-object-state.md)
 - [Experiment index](experiment-index.md)
+- [Curated earlier output inventory](results/EARLY-INDEX.md)
+- [Curated M326–M447 output inventory](results/INDEX.md)
+- [M506 readiness review and roadmap](../../stafu-m506-readiness-review.md)
 
 ## Current limits
-The diagnostic scripts are in GitHub, and research conclusions are summarized here. **Complete original TXT outputs have not yet been systematically imported into the repository.** The first archival pass is a curated technical summary, not a claim that all historical outputs are already preserved.
+The repository contains curated evidence for 207 earlier reports and 122 M326–M447 reports. M506 verified manifest-to-file coverage for all 329 curated entries. These are not full original TXT backups; complete raw-output preservation and the later milestone-to-report mapping remain open. M500 and M505 close the graph-optimization and synthetic parser phases respectively. Refer to the [M506 readiness review](../../stafu-m506-readiness-review.md) before proposing more research.

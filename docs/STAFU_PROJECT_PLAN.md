@@ -3,7 +3,7 @@
 **Project:** Clean-room reimplementation of *Star Trek: The Next Generation – A Final Unity* (STAFU) in Reluva2D  
 **Repository:** https://github.com/Eldricos/Reluva2D  
 **Working branch:** `feature/stafu-engine`  
-**Status:** Planning decisions recorded; implementation proceeds incrementally.
+**Status (M506):** Source handling and a runtime prototype exist; synthetic reader foundation accepted after M505 CI. See the [current readiness review and prioritized roadmap](stafu-m506-readiness-review.md). This document preserves the original planning decisions; it is not a claim of playable compatibility.
 
 ## 1. Goal and scope
 
@@ -126,15 +126,15 @@ Determine whether the original installer created configuration or setup files, s
 - Test detection, inventory, import verification, failure handling, and retry behavior.
 - Focus first on a complete playable Windows implementation; consider other platforms after the core is reliable.
 
-## 7. Immediate next task
+## 7. Immediate next task (updated at M506)
 
-Inspect the current local versions of Reluva2D's common filesystem, detection, and hashing helpers, along with the existing engine registration and CMake patterns. Then implement **Phase 1: STAFU source detection and inventory** with the smallest set of changes that fits the project architecture.
+The original immediate task was Phase 1 source detection and inventory; that functionality now exists with registered regression tests. The current recommended next milestone is **M507 — Managed import safety and regression coverage**, using original synthetic filesystem fixtures rather than game files. Verify the current generic staging, validation, source preservation, collision protection, failure reporting and recovery contracts with explicit tests. See [M506](stafu-m506-readiness-review.md) for scope and acceptance criteria.
 
-Do not start by decoding game resources or building the full installer UI. First establish a trustworthy inventory of the actual installed-game and CD files.
+Do not infer original installer behavior from file matches, promote a prototype to a playable state, or reopen graph/codec hypotheses solely to create another diagnostic milestone. Keep future work focused on independently specified generic infrastructure and verified evidence.
 
 ## 8. Decisions not yet made
 
-The following remain open until supported by inspection or tests:
+The following list records the original planning uncertainties. The M506 readiness review supersedes its status: some detection/import choices exist for the reference release, while broader compatibility and requirements remain unverified:
 - exact file signatures and rules that positively identify STAFU sources;
 - the final hash algorithm and whether existing hash helpers are sufficient;
 - the exact set of CD and installed files needed for a playable game;
