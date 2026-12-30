@@ -1,5 +1,6 @@
 // M503 standalone synthetic test executable. No game-resource input path.
 #include "bit_reader.hpp"
+#include "synthetic_parser.hpp"
 #include <iostream>
 #include <limits>
 #include <optional>
@@ -15,36 +16,11 @@ using m503::Order;
 using Bytes = std::vector<std::uint8_t>;
 using Records = std::vector<std::pair<std::uint32_t, std::uint32_t>>;
 
-// Invented SYN1 parser is deliberately confined to this test executable.
+// Compatibility adapter for the original M503 text protocol.
 Records parse_synthetic(const Bytes& blob) {
-    if (blob.size() < 8) throw FormatError("short_header");
-    if (blob[0] != 'S' || blob[1] != 'Y' || blob[2] != 'N' || blob[3] != '1')
-        throw FormatError("magic");
-    const unsigned flag = blob[4], count = blob[5];
-    if (flag > 1) throw FormatError("flags");
-    if (count > 32) throw FormatError("record_limit");
-    const unsigned bits = (static_cast<unsigned>(blob[6]) << 8U) | blob[7];
-    if (bits > 576) throw FormatError("payload_limit");
-    const auto capacity = (bits + 7U) / 8U;
-    const auto available = blob.size() - 8;
-    if (available != capacity)
-        throw FormatError(available < capacity ? "short_payload" : "trailing_bytes");
-    if (bits < 4U * count || bits > 18U * count) throw FormatError("count_bit_bounds");
-    if (bits % 8 != 0) {
-        const unsigned used = bits % 8;
-        const unsigned mask = flag == 0 ? (1U << (8U - used)) - 1U : (0xffU << used) & 0xffU;
-        if (blob.back() & mask) throw FormatError("padding");
-    }
-    BitReader reader(Bytes(blob.begin() + 8, blob.end()), bits, flag == 0 ? Order::msb : Order::lsb);
-    Records records;
-    records.reserve(count);
-    for (unsigned i = 0; i < count; ++i) {
-        const auto label = reader.read(3);
-        const auto value = reader.read_code();
-        records.emplace_back(label, value);
-    }
-    if (reader.remaining() != 0) throw FormatError("unconsumed_bits");
-    return records;
+    const auto result = m505::parse(blob);
+    if (!result.ok()) throw FormatError(m505::error_name(result.failure.code));
+    return Records(result.records.begin(), result.records.begin() + static_cast<std::ptrdiff_t>(result.count));
 }
 
 unsigned nibble(char c) {

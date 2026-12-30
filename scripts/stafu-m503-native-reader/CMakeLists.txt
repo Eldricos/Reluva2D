@@ -10,20 +10,27 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
 endif()
 
 add_executable(reluva_stafu_synthetic_reader_tests native_test.cpp)
-set_target_properties(reluva_stafu_synthetic_reader_tests PROPERTIES
-    CXX_STANDARD 17
-    CXX_STANDARD_REQUIRED YES
-    CXX_EXTENSIONS NO)
-if(MSVC)
-    target_compile_options(reluva_stafu_synthetic_reader_tests PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(reluva_stafu_synthetic_reader_tests PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
-endif()
+add_executable(reluva_stafu_synthetic_contract_tests contract_test.cpp)
+foreach(target IN ITEMS reluva_stafu_synthetic_reader_tests reluva_stafu_synthetic_contract_tests)
+    set_target_properties(${target} PROPERTIES
+        CXX_STANDARD 17
+        CXX_STANDARD_REQUIRED YES
+        CXX_EXTENSIONS NO)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(${target} PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+endforeach()
 
 add_test(NAME stafu_synthetic_reader_native
     COMMAND reluva_stafu_synthetic_reader_tests --selftest)
 set_tests_properties(stafu_synthetic_reader_native PROPERTIES
+    LABELS "stafu;synthetic" TIMEOUT 30)
+add_test(NAME stafu_synthetic_parser_contract
+    COMMAND reluva_stafu_synthetic_contract_tests)
+set_tests_properties(stafu_synthetic_parser_contract PROPERTIES
     LABELS "stafu;synthetic" TIMEOUT 30)
 
 # AUTO preserves ordinary builds without Python. CI selects ON so an

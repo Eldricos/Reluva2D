@@ -46,11 +46,12 @@ public:
 
     // Generic bounded unary-length integer exercise. Local cursor commits
     // only after the delimiter and entire suffix have been consumed.
-    std::uint32_t read_code() {
+    std::uint32_t read_code(unsigned max_prefix = 7) {
+        if (max_prefix > 7) throw FormatError("prefix_limit_config");
         auto cursor = position_;
         unsigned zeros = 0;
         while (extract(cursor, 1) == 0) {
-            if (++zeros > 7) throw FormatError("prefix_limit");
+            if (++zeros > max_prefix) throw FormatError("prefix_limit");
         }
         const auto suffix = extract(cursor, zeros);
         position_ = cursor;
