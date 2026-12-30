@@ -165,7 +165,7 @@ bool SdlSystem::pollEvent(Event& out) {
         out = Event{};
         switch (ev.type) {
         case SDL_EVENT_QUIT:
-            quitRequested_ = true;
+            requestQuit();
             out.type = EventType::Quit;
             return true;
         case SDL_EVENT_KEY_DOWN:

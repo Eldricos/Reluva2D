@@ -5,6 +5,7 @@
 
 #include "backends/sdl3/sdl_system.h"
 #include "engines/registry.h"
+#include "host/launch_dispatch.h"
 #include "engines/stafu/source_detection.h"
 #include "engines/stafu/source_session.h"
 
@@ -56,9 +57,13 @@ std::optional<GameTarget> Launcher::run() {
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
             ImGui_ImplSDL3_ProcessEvent(&ev);
-            if (ev.type == SDL_EVENT_QUIT)
+            if (ev.type == SDL_EVENT_QUIT) {
+                sys_.requestQuit();
                 quit = true;
+                break;
+            }
         }
+        if (quit) break;
         finishStafuInstall();
         if (SDL_GetWindowFlags(sys_.window()) & SDL_WINDOW_MINIMIZED) {
             SDL_Delay(16);
@@ -82,6 +87,10 @@ std::optional<GameTarget> Launcher::run() {
     }
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 
+    if (quit) {
+        sys_.requestQuit();
+        return std::nullopt;
+    }
     if (launch) {
         config_.set(Config::kGlobalSection, "last_target", launch->target);
         if (Error err = config_.save()) {
@@ -123,7 +132,7 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
         if (ImGui::Selectable(label.c_str(), selected_ == name, ImGuiSelectableFlags_AllowDoubleClick)) {
             selected_ = name;
             if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-                launch = targetFromConfig(name);
+                launch = configuredTarget(config_, name);
         }
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("%s", config_.get(name, "path").c_str());
@@ -139,12 +148,14 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     const bool stafuSelection = haveSelection && config_.get(selected_, "engine") == "stafu";
     ImGui::BeginDisabled(!haveSelection);
     if (ImGui::Button(stafuSelection ? "Open Prototype" : "Start", bsize))
-        launch = targetFromConfig(selected_);
+        launch = configuredTarget(config_, selected_);
     ImGui::EndDisabled();
 
     ImGui::BeginDisabled(!haveSelection || config_.get(selected_, "engine") != "stafu");
-    if (ImGui::Button("Ship's Computer", bsize))
-        openComputer(targetFromConfig(selected_));
+    if (ImGui::Button("Ship's Computer", bsize)) {
+        if (const auto target = configuredTarget(config_, selected_))
+            openComputer(*target);
+    }
     ImGui::EndDisabled();
 
     ImGui::BeginDisabled(pickInProgress_ || installRunning_);
@@ -184,7 +195,7 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
 
     ImGui::Spacing();
     if (ImGui::Button("Run Testbed", bsize))
-        launch = GameTarget{"testbed", "testbed", "testbed", "Testbed", {}};
+        launch = testbedTarget();
 
     ImGui::Spacing();
     if (ImGui::Button("Quit", bsize))
@@ -444,12 +455,6 @@ bool Launcher::addGame(const DetectedGame& game, const std::string& path) {
     if (game.engineId == "stafu")
         status_ += " (candidate only; gameplay not implemented).";
     return true;
-}
-
-GameTarget Launcher::targetFromConfig(const std::string& name) const {
-    return GameTarget{name, config_.get(name, "engine"), config_.get(name, "gameid"),
-                      config_.get(name, "description", name), config_.get(name, "path"),
-                      config_.get(name, "cd_path")};
 }
 
 } // namespace reluva

@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.24)
 option(RELUVA_COMMON_ONLY "Build only the dependency-free common library and optional tests" OFF)
-if(RELUVA_COMMON_ONLY)
+option(RELUVA_HOST_ONLY "Build only common and headless host dispatch with optional tests" OFF)
+if(RELUVA_COMMON_ONLY AND RELUVA_HOST_ONLY)
+    message(FATAL_ERROR "Choose either RELUVA_COMMON_ONLY or RELUVA_HOST_ONLY, not both")
+endif()
+if(RELUVA_COMMON_ONLY OR RELUVA_HOST_ONLY)
     project(reluva VERSION 0.1.0 LANGUAGES CXX)
 else()
     project(reluva VERSION 0.1.0 LANGUAGES C CXX)
@@ -41,6 +45,20 @@ endif()
 
 # Stop before any external dependency discovery or engine/backend targets.
 if(RELUVA_COMMON_ONLY)
+    return()
+endif()
+
+# --- host: dependency-free dispatch using only engine interfaces ----------------
+add_library(reluva_host STATIC src/host/launch_dispatch.cpp)
+target_link_libraries(reluva_host PUBLIC reluva_common PRIVATE reluva_warnings)
+if(RELUVA_BUILD_TESTS)
+    add_executable(reluva_host_tests tests/test_host_dispatch.cpp)
+    target_link_libraries(reluva_host_tests PRIVATE reluva_host reluva_warnings)
+    add_test(NAME host_dispatch COMMAND reluva_host_tests)
+    set_tests_properties(host_dispatch PROPERTIES TIMEOUT 30)
+endif()
+
+if(RELUVA_HOST_ONLY)
     return()
 endif()
 
@@ -119,7 +137,7 @@ add_executable(reluva
     src/tools/stafu_install_validate.cpp
     src/tools/stafu_install_stage.cpp
     src/tools/stafu_install_from_cd.cpp)
-target_link_libraries(reluva PRIVATE reluva_engines imgui SDL3::SDL3 reluva_warnings reluva_managed_import)
+target_link_libraries(reluva PRIVATE reluva_host reluva_engines imgui SDL3::SDL3 reluva_warnings reluva_managed_import)
 
 # --- developer tools -----------------------------------------------------------
 add_executable(reluva-tool

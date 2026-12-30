@@ -46,7 +46,6 @@ private:
     std::string existingStafuInstallation() const;
     void finishStafuInstall();
     bool addGame(const DetectedGame& game, const std::string& path);
-    GameTarget targetFromConfig(const std::string& name) const;
 
     static void pickFolderCallback(void* userdata, const char* const* files, int filter);
 

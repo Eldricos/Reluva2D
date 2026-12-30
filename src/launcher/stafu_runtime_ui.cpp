@@ -43,11 +43,11 @@ Error runComputerUi(System& system,const stafu::ComputerNavigationIndex& graph,
         while(SDL_PollEvent(&event)) {
             ImGui_ImplSDL3_ProcessEvent(&event);
             if(event.type==SDL_EVENT_QUIT) {
-                // Preserve the global quit request through SdlSystem.
-                SDL_PushEvent(&event);
-                reluva::Event translated;
-                sdl->pollEvent(translated);
+                // Record quit directly; do not requeue and accidentally
+                // consume a different event while translating.
+                sdl->requestQuit();
                 running=false;
+                break;
             } else if(event.type==SDL_EVENT_KEY_DOWN &&
                       event.key.key==SDLK_F5 && (event.key.mod&SDL_KMOD_CTRL)) {
                 running=false;

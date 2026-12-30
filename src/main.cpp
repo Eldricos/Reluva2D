@@ -6,6 +6,7 @@
 #include "common/detection.h"
 #include "common/fs.h"
 #include "engines/registry.h"
+#include "host/launch_dispatch.h"
 #include "launcher/launcher.h"
 
 #include <SDL3/SDL_main.h>
@@ -13,6 +14,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -66,46 +68,25 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // `reluva <target>` starts a configured game (or "testbed") directly and
-    // exits when it ends; otherwise the launcher runs.
-    std::optional<GameTarget> direct;
-    if (argc >= 2) {
-        std::string name = argv[1];
-        if (name == "testbed")
-            direct = GameTarget{"testbed", "testbed", "testbed", "Testbed", {}};
-        else if (config.hasSection(name) && name != Config::kGlobalSection)
-            direct = GameTarget{name, config.get(name, "engine"), config.get(name, "gameid"),
-                                config.get(name, "description", name), config.get(name, "path"),
-                                    config.get(name, "cd_path")};
-        else {
-            std::fprintf(stderr, "Unknown target '%s'\n", name.c_str());
-            return 1;
-        }
-    }
-
-    Launcher launcher(system, config);
+    // Keep ImGui initialized for valid direct runs as well as launcher mode.
+    // Invalid target/engine requests never need to construct the launcher.
+    const std::optional<std::string> direct = argc >= 2
+        ? std::optional<std::string>{argv[1]} : std::nullopt;
+    std::unique_ptr<Launcher> launcher;
+    const auto ensureLauncher = [&]() -> Launcher& {
+        if (!launcher) launcher = std::make_unique<Launcher>(system, config);
+        return *launcher;
+    };
     registerStafuRuntimeUi();
-    while (auto target = direct ? direct : launcher.run()) {
-        const MetaEngine* meta = findEngine(target->engineId);
-        if (!meta) {
-            launcher.setStatus("Unknown engine '" + target->engineId + "' for " + target->target);
-            continue;
-        }
-
-        SDL_Log("Starting %s (%s)", target->description.c_str(), meta->name());
-        auto engine = meta->create(system, *target);
-        Error err = engine->run();
-        engine.reset();
-
-        if (direct) {
-            if (err)
-                std::fprintf(stderr, "%s\n", err.message.c_str());
-            return err ? 1 : 0;
-        }
-        if (system.quitRequested())
-            break;
-        launcher.setStatus(err ? target->description + ": " + err.message
-                               : "Returned from " + target->description);
-    }
-    return 0;
+    HostHooks hooks;
+    hooks.resolveEngine = findEngine;
+    hooks.nextTarget = [&] { return ensureLauncher().run(); };
+    hooks.quitRequested = [&] { return system.quitRequested(); };
+    hooks.starting = [&](const GameTarget& target, const MetaEngine& meta) {
+        ensureLauncher();
+        SDL_Log("Starting %s (%s)", target.description.c_str(), meta.name());
+    };
+    hooks.launcherStatus = [&](const std::string& status) { ensureLauncher().setStatus(status); };
+    hooks.directError = [](const std::string& error) { std::fprintf(stderr, "%s\n", error.c_str()); };
+    return runHost(system, config, direct, hooks);
 }

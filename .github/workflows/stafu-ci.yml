@@ -90,3 +90,16 @@ jobs:
           name: stafu-common-linux-report
           path: build-common/stafu-common-linux.xml
           if-no-files-found: warn
+      - name: Configure isolated host dispatch
+        run: cmake -S . -B build-host -DCMAKE_BUILD_TYPE=Release -DRELUVA_HOST_ONLY=ON -DRELUVA_BUILD_TESTS=ON
+      - name: Build isolated host dispatch
+        run: cmake --build build-host --target reluva_host_tests --parallel 2
+      - name: Test isolated host dispatch
+        run: ctest --test-dir build-host -R "^host_dispatch$" --no-tests=error --output-on-failure --output-junit stafu-host-linux.xml
+      - name: Upload host test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stafu-host-linux-report
+          path: build-host/stafu-host-linux.xml
+          if-no-files-found: warn

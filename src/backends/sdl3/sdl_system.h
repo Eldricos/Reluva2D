@@ -25,7 +25,8 @@ public:
     SDL_Renderer* renderer() const { return renderer_; }
     // Drop the game framebuffer and return the window to launcher mode.
     void resetForLauncher();
-    // True once the user closed the window during a game.
+    // Sticky application quit, including raw SDL event consumers.
+    void requestQuit() { quitRequested_ = true; }
     bool quitRequested() const { return quitRequested_; }
 
     // System
