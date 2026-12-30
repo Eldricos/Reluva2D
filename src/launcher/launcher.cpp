@@ -41,6 +41,7 @@ Launcher::Launcher(SdlSystem& system, Config& config) : sys_(system), config_(co
 }
 
 Launcher::~Launcher() {
+    folderDialog_.abandon();
     if (installThread_.joinable()) installThread_.join();
     ImGui_ImplSDLRenderer3_Shutdown();
     ImGui_ImplSDL3_Shutdown();
@@ -76,6 +77,8 @@ std::optional<GameTarget> Launcher::run() {
         ImGui_ImplSDL3_NewFrame();
         ImGui::NewFrame();
         drawUi(launch, quit);
+        // Guard even simultaneous UI activations in one frame.
+        if (folderDialog_.busy() || installRunning_) launch.reset();
         ImGui::Render();
 
         ImGuiIO& io = ImGui::GetIO();
@@ -85,6 +88,7 @@ std::optional<GameTarget> Launcher::run() {
         ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
         SDL_RenderPresent(renderer);
     }
+    folderDialog_.abandon();
     SDL_SetRenderScale(renderer, 1.0f, 1.0f);
 
     if (quit) {
@@ -124,6 +128,7 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
 
     // Game list
     ImGui::BeginChild("games", ImVec2(-buttonsWidth, -footer), ImGuiChildFlags_Borders);
+    const bool operationBusy = folderDialog_.busy() || installRunning_;
     const auto targets = config_.targets();
     if (targets.empty())
         ImGui::TextDisabled("No games yet. Use \"Add Game...\" and pick a game's install folder.");
@@ -131,7 +136,7 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
         std::string label = config_.get(name, "description", name) + "##" + name;
         if (ImGui::Selectable(label.c_str(), selected_ == name, ImGuiSelectableFlags_AllowDoubleClick)) {
             selected_ = name;
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+            if (!operationBusy && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
                 launch = configuredTarget(config_, name);
         }
         if (ImGui::IsItemHovered())
@@ -146,43 +151,38 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     const bool haveSelection = config_.hasSection(selected_) && selected_ != Config::kGlobalSection;
 
     const bool stafuSelection = haveSelection && config_.get(selected_, "engine") == "stafu";
-    ImGui::BeginDisabled(!haveSelection);
+    ImGui::BeginDisabled(!haveSelection || operationBusy);
     if (ImGui::Button(stafuSelection ? "Open Prototype" : "Start", bsize))
         launch = configuredTarget(config_, selected_);
     ImGui::EndDisabled();
 
-    ImGui::BeginDisabled(!haveSelection || config_.get(selected_, "engine") != "stafu");
+    ImGui::BeginDisabled(!haveSelection || operationBusy || config_.get(selected_, "engine") != "stafu");
     if (ImGui::Button("Ship's Computer", bsize)) {
         if (const auto target = configuredTarget(config_, selected_))
             openComputer(*target);
     }
     ImGui::EndDisabled();
 
-    ImGui::BeginDisabled(pickInProgress_ || installRunning_);
+    ImGui::BeginDisabled(folderDialog_.busy() || installRunning_);
     if (ImGui::Button("Add Game...", bsize)) {
-        pickInProgress_ = true;
-        SDL_ShowOpenFolderDialog(pickFolderCallback, this, sys_.window(), nullptr, false);
+        requestFolder(FolderPurpose::AddGame);
     }
     ImGui::EndDisabled();
 
-    ImGui::BeginDisabled(!haveSelection || pickInProgress_ || installRunning_ ||
+    ImGui::BeginDisabled(!haveSelection || folderDialog_.busy() || installRunning_ ||
                          config_.get(selected_, "engine") != "stafu");
     if (ImGui::Button("Set CD Folder...", bsize)) {
-        pendingCdTarget_ = selected_;
-        pickInProgress_ = true;
-        SDL_ShowOpenFolderDialog(pickFolderCallback, this, sys_.window(), nullptr, false);
+        requestFolder(FolderPurpose::SetCdFolder, selected_);
     }
     ImGui::EndDisabled();
 
-    ImGui::BeginDisabled(pickInProgress_ || installRunning_);
+    ImGui::BeginDisabled(folderDialog_.busy() || installRunning_);
     if (ImGui::Button("Install from Source...", bsize)) {
-        pendingInstallSource_ = true;
-        pickInProgress_ = true;
-        SDL_ShowOpenFolderDialog(pickFolderCallback, this, sys_.window(), nullptr, false);
+        requestFolder(FolderPurpose::InstallSource);
     }
     ImGui::EndDisabled();
 
-    ImGui::BeginDisabled(!haveSelection || installRunning_);
+    ImGui::BeginDisabled(!haveSelection || folderDialog_.busy() || installRunning_);
     if (ImGui::Button("Remove", bsize)) {
         config_.removeSection(selected_);
         if (Error err = config_.save())
@@ -194,8 +194,10 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     ImGui::EndDisabled();
 
     ImGui::Spacing();
+    ImGui::BeginDisabled(folderDialog_.busy() || installRunning_);
     if (ImGui::Button("Run Testbed", bsize))
         launch = testbedTarget();
+    ImGui::EndDisabled();
 
     ImGui::Spacing();
     if (ImGui::Button("Quit", bsize))
@@ -206,7 +208,8 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     ImGui::Separator();
     ImGui::BeginChild("launcher-status", ImVec2(0, 0));
     ImGui::TextWrapped("%s", installRunning_ ? "Installing STAFU from CD folder; please wait..." :
-                           (status_.empty() ? "Ready." : status_.c_str()));
+                           (folderDialog_.busy() ? "Waiting for folder selection..." :
+                            (status_.empty() ? "Ready." : status_.c_str())));
     if (stafuSelection)
         ImGui::TextWrapped("STAFU prototype: gameplay and save/load are not implemented.");
     ImGui::EndChild();
@@ -265,63 +268,64 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     ImGui::End();
 }
 
-void SDLCALL Launcher::pickFolderCallback(void* userdata, const char* const* files, int) {
-    auto* self = static_cast<Launcher*>(userdata);
-    {
-        std::lock_guard lock(self->pickMutex_);
-        if (!files)
-            self->pickError_ = std::string("Folder dialog failed: ") + SDL_GetError();
-        else if (files[0])
-            self->pickedFolder_ = files[0];
+void Launcher::requestFolder(FolderPurpose purpose, std::string target) {
+    if (installRunning_) return;
+    void* token = nullptr;
+    try {
+        token = folderDialog_.begin(purpose, std::move(target));
+    } catch (...) {
+        status_ = "Could not allocate folder dialog request.";
+        return;
     }
-    self->pickInProgress_ = false;
+    if (!token) {
+        status_ = "Could not start folder dialog request.";
+        return;
+    }
+    SDL_ShowOpenFolderDialog(pickFolderCallback, token, sys_.window(), nullptr, false);
+}
+
+void SDLCALL Launcher::pickFolderCallback(void* userdata, const char* const* files, int) {
+    FolderDialog::complete(userdata, files, files ? nullptr : SDL_GetError());
 }
 
 void Launcher::handlePickedFolder() {
-    std::optional<std::string> folder, error;
-    {
-        std::lock_guard lock(pickMutex_);
-        folder.swap(pickedFolder_);
-        error.swap(pickError_);
+    auto result = folderDialog_.take();
+    if (!result) return;
+    if (result->outcome == FolderOutcome::Failed) {
+        status_ = "Folder dialog failed: " + (result->text.empty() ? std::string("no detail") : result->text);
+        return;
     }
-    if (error)
-        status_ = *error;
-    if (!folder) {
-        if (!pickInProgress_) {
-            pendingCdTarget_.clear();
-            pendingInstallSource_ = false;
-        }
+    if (result->outcome == FolderOutcome::Cancelled) {
+        status_ = "Folder selection cancelled.";
+        return;
+    }
+    const auto& folder = result->text;
+    if (result->purpose == FolderPurpose::InstallSource) {
+        inspectInstallSource(folder);
         return;
     }
 
-    if (pendingInstallSource_) {
-        pendingInstallSource_ = false;
-        inspectInstallSource(*folder);
-        return;
-    }
-
-    if (!pendingCdTarget_.empty()) {
-        const std::string target = std::move(pendingCdTarget_);
-        pendingCdTarget_.clear();
+    if (result->purpose == FolderPurpose::SetCdFolder) {
+        const auto& target = result->target;
         if (!config_.hasSection(target) || config_.get(target, "engine") != "stafu") {
             status_ = "Selected STAFU game no longer exists.";
             return;
         }
-        const auto cd = stafu::detectSource(*folder, stafu::DetectedSourceKind::CdContents);
+        const auto cd = stafu::detectSource(folder, stafu::DetectedSourceKind::CdContents);
         if (cd.status != stafu::DetectionStatus::Recognized) {
             status_ = stafu::sourceDiagnostic(cd);
             return;
         }
-        config_.set(target, "cd_path", *folder);
+        config_.set(target, "cd_path", folder);
         if (Error err = config_.save()) status_ = "CD folder changed in memory, but could not save settings: " + err.message;
         else status_ = "STAFU CD candidate configured for " + target + "; content not validated.";
         return;
     }
 
-    auto found = detectGames(*folder);
+    auto found = detectGames(folder);
     if (found.empty()) {
-        const auto installed = stafu::detectSource(*folder, stafu::DetectedSourceKind::InstalledGame);
-        const auto cd = stafu::detectSource(*folder, stafu::DetectedSourceKind::CdContents);
+        const auto installed = stafu::detectSource(folder, stafu::DetectedSourceKind::InstalledGame);
+        const auto cd = stafu::detectSource(folder, stafu::DetectedSourceKind::CdContents);
         if (cd.status == stafu::DetectionStatus::Recognized)
             status_ = stafu::sourceDiagnostic(cd) + " Use Install from Source... instead of Add Game.";
         else if (!installed.found.empty() || !installed.errors.empty())
@@ -329,11 +333,11 @@ void Launcher::handlePickedFolder() {
         else if (!cd.found.empty() || !cd.errors.empty())
             status_ = stafu::sourceDiagnostic(cd);
         else
-            status_ = "No supported game found in " + *folder;
+            status_ = "No supported game found in " + folder;
     } else if (found.size() == 1) {
-        addGame(found.front(), *folder);
+        addGame(found.front(), folder);
     } else {
-        pendingPath_ = *folder;
+        pendingPath_ = folder;
         pendingChoices_ = std::move(found);
     }
 }
@@ -404,8 +408,11 @@ void Launcher::startStafuInstall(const std::string& cdFolder) {
     const std::string destination = installDestination_.string();
     try {
         installThread_ = std::thread([this, cdFolder, destination] {
-            const int result = stafuInstallFromCd(cdFolder.c_str(), destination.c_str());
-            installResult_ = result;
+            try {
+                installResult_ = stafuInstallFromCd(cdFolder.c_str(), destination.c_str());
+            } catch (...) {
+                installResult_ = 1;
+            }
             installFinished_ = true;
         });
     } catch (...) {

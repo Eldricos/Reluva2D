@@ -51,11 +51,14 @@ endif()
 # --- host: dependency-free dispatch using only engine interfaces ----------------
 add_library(reluva_host STATIC
     src/host/launch_dispatch.cpp
-    src/host/launch_options.cpp)
+    src/host/launch_options.cpp
+    src/host/folder_dialog.cpp)
+find_package(Threads REQUIRED)
+target_link_libraries(reluva_host PRIVATE Threads::Threads)
 target_link_libraries(reluva_host PUBLIC reluva_common PRIVATE reluva_warnings)
 if(RELUVA_BUILD_TESTS)
     add_executable(reluva_host_tests tests/test_host_dispatch.cpp)
-    target_link_libraries(reluva_host_tests PRIVATE reluva_host reluva_warnings)
+    target_link_libraries(reluva_host_tests PRIVATE reluva_host reluva_warnings Threads::Threads)
     add_test(NAME host_dispatch COMMAND reluva_host_tests)
     set_tests_properties(host_dispatch PROPERTIES TIMEOUT 30)
 endif()

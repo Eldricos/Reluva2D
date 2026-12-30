@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "host/launch_dispatch.h"
 #include "host/launch_options.h"
+#include "host/folder_dialog.h"
 #include "common/config.h"
 
 #include <chrono>
@@ -8,6 +9,8 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <latch>
+#include <thread>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -444,6 +447,108 @@ void testProfiles() {
     CHECK(defaultLookups == 1 && readProfile(defaultFile) == defaultBytes);
 }
 
+void testFolderDialogs() {
+    FolderDialog picker;
+    CHECK(!picker.busy() && !picker.take());
+    CHECK(!picker.begin(FolderPurpose::SetCdFolder));
+    CHECK(!picker.begin(FolderPurpose::AddGame, "unexpected"));
+    const auto cd = picker.begin(FolderPurpose::SetCdFolder, "target A");
+    CHECK(cd && picker.busy() && !picker.take());
+    CHECK(!picker.begin(FolderPurpose::InstallSource));
+    char path[] = "fixture folder";
+    const char* selection[] = {path, nullptr};
+    std::thread callback([&] { FolderDialog::complete(cd, selection); });
+    callback.join();
+    path[0] = 'X'; // SDL owns and releases callback buffers.
+    CHECK(picker.busy() && !picker.begin(FolderPurpose::AddGame));
+    const char* duplicate[] = {"wrong result", nullptr};
+    FolderDialog::complete(cd, duplicate);
+    auto result = picker.take();
+    CHECK(result && result->purpose == FolderPurpose::SetCdFolder &&
+          result->target == "target A" && result->outcome == FolderOutcome::Selected &&
+          result->text == "fixture folder");
+    CHECK(!picker.busy() && !picker.take());
+
+    const auto install = picker.begin(FolderPurpose::InstallSource);
+    CHECK(install && install != cd);
+    FolderDialog::complete(cd, duplicate); // stale result from old operation
+    CHECK(!picker.take() && picker.busy());
+    const char* cancelled[] = {nullptr};
+    FolderDialog::complete(install, cancelled);
+    result = picker.take();
+    CHECK(result && result->purpose == FolderPurpose::InstallSource &&
+          result->target.empty() && result->outcome == FolderOutcome::Cancelled &&
+          result->text.empty());
+
+    const auto add = picker.begin(FolderPurpose::AddGame);
+    CHECK(add && add != install);
+    char error[] = "native picker error";
+    FolderDialog::complete(add, nullptr, error);
+    error[0] = 'X';
+    result = picker.take();
+    CHECK(result && result->purpose == FolderPurpose::AddGame &&
+          result->outcome == FolderOutcome::Failed && result->text == "native picker error");
+    CHECK(!picker.busy());
+    const auto empty = picker.begin(FolderPurpose::AddGame);
+    const char* emptyPath[] = {"", nullptr};
+    FolderDialog::complete(empty, emptyPath);
+    result = picker.take();
+    CHECK(result && result->outcome == FolderOutcome::Failed);
+
+    // Closing a launcher while a callback is in flight must not block it
+    // or retain an entry. The callback runs only after the owner is gone.
+    void* abandoned = nullptr;
+    std::latch release(1);
+    std::thread delayed;
+    {
+        FolderDialog owner;
+        abandoned = owner.begin(FolderPurpose::AddGame);
+        CHECK(abandoned);
+        delayed = std::thread([&, abandoned] {
+            release.wait();
+            FolderDialog::complete(abandoned, duplicate);
+        });
+    }
+    const auto current = picker.begin(FolderPurpose::SetCdFolder, "target B");
+    CHECK(current && current != abandoned);
+    release.count_down();
+    delayed.join();
+    CHECK(picker.busy() && !picker.take());
+
+    FolderDialog other;
+    const auto separate = other.begin(FolderPurpose::InstallSource);
+    CHECK(separate && separate != current);
+    FolderDialog::complete(separate, duplicate);
+    CHECK(!picker.take());
+    result = other.take();
+    CHECK(result && result->purpose == FolderPurpose::InstallSource &&
+          result->outcome == FolderOutcome::Selected);
+    FolderDialog::complete(current, duplicate);
+    picker.abandon(); // discard even a completed-but-not-consumed response
+    CHECK(!picker.busy() && !picker.take());
+    picker.abandon();
+
+    // Race abandonment against completion and retry. Neither ordering
+    // permits a result to cross into a subsequent request.
+    for (int i = 0; i < 64; ++i) {
+        const auto stale = picker.begin(FolderPurpose::AddGame);
+        CHECK(stale);
+        std::thread racing([&] { FolderDialog::complete(stale, duplicate); });
+        picker.abandon();
+        const auto retry = picker.begin(FolderPurpose::SetCdFolder, "retry");
+        racing.join();
+        CHECK(retry && retry != stale && !picker.take());
+        FolderDialog::complete(stale, nullptr, "late failure");
+        CHECK(!picker.take());
+        FolderDialog::complete(retry, cancelled);
+        result = picker.take();
+        CHECK(result && result->target == "retry" && result->outcome == FolderOutcome::Cancelled);
+        CHECK(!picker.busy());
+    }
+    FolderDialog::complete(nullptr, duplicate);
+    CHECK(!picker.take());
+}
+
 } // namespace
 
 int main() {
@@ -456,5 +561,10 @@ int main() {
     testProfiles();
     std::printf("M518_SUMMARY checks=%u failures=%d headlessProfile=1\n",
                 checks - priorChecks, failures - priorFailures);
+    const auto beforeDialogs = checks;
+    const auto priorDialogFailures = failures;
+    testFolderDialogs();
+    std::printf("M519_SUMMARY checks=%u failures=%d headlessDialog=1\n",
+                checks - beforeDialogs, failures - priorDialogFailures);
     return failures ? 1 : 0;
 }

@@ -4,13 +4,13 @@
 #pragma once
 
 #include "common/config.h"
+#include "host/folder_dialog.h"
 #include "common/detection.h"
 #include "engines/engine.h"
 #include "engines/stafu/computer_browser.h"
 #include "engines/stafu/computer_string_index.h"
 
 #include <atomic>
-#include <mutex>
 #include <memory>
 #include <optional>
 #include <string>
@@ -40,6 +40,7 @@ private:
     void drawUi(std::optional<GameTarget>& launch, bool& quit);
     void drawComputerUi();
     void openComputer(const GameTarget& target);
+    void requestFolder(FolderPurpose purpose, std::string target = {});
     void handlePickedFolder();
     void inspectInstallSource(const std::string& folder);
     void startStafuInstall(const std::string& cdFolder);
@@ -56,8 +57,6 @@ private:
     stafu::ComputerStringIndex computerStrings_;
     std::unique_ptr<stafu::ComputerBrowser> computerBrowser_;
     bool computerOpen_ = false;
-    std::string pendingCdTarget_;
-    bool pendingInstallSource_ = false;
     bool showInstallConfirmation_ = false;
     std::string confirmedInstallSource_;
     std::string installBlockedReason_;
@@ -68,11 +67,7 @@ private:
     std::filesystem::path installDestination_;
     std::string status_;
 
-    // The folder dialog answers on another thread.
-    std::mutex pickMutex_;
-    std::optional<std::string> pickedFolder_;
-    std::optional<std::string> pickError_;
-    std::atomic<bool> pickInProgress_{false};
+    FolderDialog folderDialog_;
 
     // Folder with several matches, waiting for the user to choose one.
     std::string pendingPath_;
