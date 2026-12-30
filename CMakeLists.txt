@@ -606,4 +606,7 @@ if(RELUVA_BUILD_TESTS)
     add_executable(reluva_stafu_meta_tests tests/test_stafu_meta.cpp)
     target_link_libraries(reluva_stafu_meta_tests PRIVATE reluva_engines reluva_warnings)
     add_test(NAME stafu_meta COMMAND reluva_stafu_meta_tests)
+
+    # M504: standalone synthetic reader tests; no engine dependency.
+    add_subdirectory(scripts/stafu-m503-native-reader)
 endif()

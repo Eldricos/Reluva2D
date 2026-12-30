@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 using m503::BitReader;
@@ -54,7 +55,7 @@ unsigned nibble(char c) {
 
 Bytes from_hex(const std::string& text) {
     if (text == "-") return {};
-    if (text.empty() || text.size() % 2 != 0 || text.size() > 2048)
+    if (text.empty() || text.size() % 2 != 0 || text.size() > 2 * BitReader::max_storage_bytes)
         throw std::runtime_error("invalid protocol length");
     Bytes data;
     data.reserve(text.size() / 2);
@@ -92,7 +93,22 @@ void selftest() {
     check(parse_synthetic(from_hex("53594e3100000000")).empty(), "empty container");
     reject([] { BitReader r({0}, std::numeric_limits<std::size_t>::max(), Order::msb); }, "bit_limit"); ++checks;
     reject([] { BitReader r({}, 0, static_cast<Order>(99)); }, "order"); ++checks;
+    // Native-only allocation-policy regressions: Python references are
+    // unchanged; their corpus stays strictly inside this cap.
+    reject([] { BitReader r(Bytes(BitReader::max_storage_bytes + 1, 0), 0, Order::msb); }, "storage_limit"); ++checks;
+    reject([] { BitReader r(Bytes(BitReader::max_storage_bytes + 1, 0), 1, Order::lsb); }, "storage_limit"); ++checks;
+    reject([] { BitReader r(Bytes(BitReader::max_storage_bytes + 1, 0), 0, static_cast<Order>(99)); }, "order"); ++checks;
     for (const auto order : {Order::msb, Order::lsb}) {
+        Bytes source(BitReader::max_storage_bytes, 0xff);
+        BitReader capped(source, source.size() * 8, order);
+        source.front() = 0;
+        check(capped.read(8) == 0xff, "reader owns bounded bytes");
+        for (std::size_t index = 1; index < source.size(); ++index)
+            require(capped.read(8) == 0xff, "maximum-capacity content");
+        check(capped.remaining() == 0, "maximum capacity consumed");
+        reject([&] { capped.read(1); }, "truncated_field");
+        check(capped.position() == BitReader::max_storage_bytes * 8, "maximum capacity atomic");
+        reject([&] { BitReader r(source, source.size() * 8 + 1, order); }, "bit_limit"); ++checks;
         BitReader empty({}, 0, order);
         check(empty.read(0) == 0 && empty.position() == 0, "empty zero-width read");
         reject([&] { empty.read(1); }, "truncated_field");

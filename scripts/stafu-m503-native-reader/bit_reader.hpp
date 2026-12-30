@@ -6,7 +6,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
-#include <utility>
 #include <vector>
 
 namespace m503 {
@@ -20,14 +19,18 @@ public:
 
 class BitReader {
 public:
-    // Own the bytes so that callers cannot invalidate the reader's storage.
-    BitReader(std::vector<std::uint8_t> data, std::size_t logical, Order order)
-        : data_(std::move(data)), limit_(logical), order_(order) {
+    // Deliberate research-reader cap: validate before allocating/copying
+    // owned storage. Callers remain responsible for their own input buffer.
+    static constexpr std::size_t max_storage_bytes = 1024;
+    BitReader(const std::vector<std::uint8_t>& data, std::size_t logical, Order order)
+        : limit_(logical), order_(order) {
         if (order != Order::msb && order != Order::lsb) throw FormatError("order");
+        if (data.size() > max_storage_bytes) throw FormatError("storage_limit");
         // Avoid multiplying the input byte count by eight, which can overflow.
-        if (logical / 8 > data_.size() ||
-            (logical / 8 == data_.size() && logical % 8 != 0))
+        if (logical / 8 > data.size() ||
+            (logical / 8 == data.size() && logical % 8 != 0))
             throw FormatError("bit_limit");
+        data_ = data;
     }
 
     std::size_t position() const noexcept { return position_; }
