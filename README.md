@@ -13,7 +13,7 @@ src/common/        platform-independent core: System interface, events,
                    surfaces, config, case-insensitive file lookup, detection
 src/backends/sdl3/ the only code that touches SDL (window, rendering, input, audio)
 src/launcher/      Dear ImGui game list: add / remove / start games
-src/host/          platform-independent launch dispatch and lifecycle
+src/host/          platform-independent launch options, dispatch and lifecycle
 src/engines/       one directory per engine, plus registry.cpp listing them
   testbed/         built-in test "game" that exercises the backend
   stafu/           source detection, resource access and diagnostic prototype
@@ -48,6 +48,10 @@ in [M513](docs/stafu-m513-isolated-common-build.md) and
 - `reluva` opens the launcher. *Add Game...* scans a folder for supported games.
 - `reluva <target>` starts a configured game directly. `reluva testbed`
   runs the test pattern.
+- `reluva --config <file> [target]` selects a separate settings INI instead
+  of the default preferences file. Quote paths with spaces; the parent directory
+  must exist. A new profile is empty until saved. See [M518](docs/stafu-m518-disposable-configuration-profiles.md)
+  for usage and a disposable Windows verification checklist.
 - `reluva --hash <files...>` prints detection signatures for an engine's table.
 - `reluva-tool` has developer tools for studying game data: `hexdump`,
   `cat-probe`, `cat-list` and `cat-extract` (New Worlds archives).

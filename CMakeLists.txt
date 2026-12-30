@@ -49,7 +49,9 @@ if(RELUVA_COMMON_ONLY)
 endif()
 
 # --- host: dependency-free dispatch using only engine interfaces ----------------
-add_library(reluva_host STATIC src/host/launch_dispatch.cpp)
+add_library(reluva_host STATIC
+    src/host/launch_dispatch.cpp
+    src/host/launch_options.cpp)
 target_link_libraries(reluva_host PUBLIC reluva_common PRIVATE reluva_warnings)
 if(RELUVA_BUILD_TESTS)
     add_executable(reluva_host_tests tests/test_host_dispatch.cpp)

@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "host/launch_dispatch.h"
+#include "host/launch_options.h"
 #include "common/config.h"
 
+#include <chrono>
 #include <cstdio>
+#include <fstream>
+#include <initializer_list>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -248,11 +253,208 @@ void testInteractive() {
         CHECK(r.interactive() == 0 && r.choices == 0);
     }
 }
+Error parse(std::initializer_list<std::string_view> args, LaunchOptions& options) {
+    return parseLaunchOptions({args.begin(), args.size()}, options);
+}
+
+void testLaunchOptions() {
+    LaunchOptions options;
+    CHECK(!parse({}, options));
+    CHECK(!options.hashMode && !options.configPath && !options.directTarget);
+    CHECK(!parse({"demo"}, options));
+    CHECK(options.directTarget == "demo" && !options.configPath);
+    CHECK(!parse({"--config", "profile with spaces.ini"}, options));
+    CHECK(options.configPath == "profile with spaces.ini" && !options.directTarget);
+    CHECK(!parse({"--config", "profile.ini", "testbed"}, options));
+    CHECK(options.configPath == "profile.ini" && options.directTarget == "testbed");
+    CHECK(!parse({"demo", "--config", "profile.ini"}, options));
+    CHECK(options.configPath == "profile.ini" && options.directTarget == "demo");
+    CHECK(!parse({"--config", "profile.ini", "--", "--literal-target"}, options));
+    CHECK(options.directTarget == "--literal-target" && options.configPath == "profile.ini");
+    CHECK(!parse({"--", "--config"}, options));
+    CHECK(options.directTarget == "--config" && !options.configPath);
+    CHECK(!parse({"--hash"}, options));
+    CHECK(options.hashMode && !options.configPath && !options.directTarget);
+    CHECK(!parse({"--hash", "--config", "file", "--", "other"}, options));
+    CHECK(options.hashMode && !options.configPath && !options.directTarget);
+
+    // Errors are transactional, reject ambiguous invocation before SDL.
+    CHECK(!parse({"--config", "sentinel.ini", "demo"}, options));
+    const auto rejected = [&](std::initializer_list<std::string_view> args) {
+        const auto err = parse(args, options);
+        CHECK(!!err && !err.message.empty());
+        CHECK(options.configPath == "sentinel.ini" && options.directTarget == "demo" && !options.hashMode);
+    };
+    rejected({"--config"});
+    rejected({"--config", ""});
+    rejected({"--config", "--hash"});
+    rejected({"--config", "--config", "profile.ini"});
+    rejected({"--config", "a.ini", "--config", "b.ini"});
+    rejected({"demo", "other"});
+    rejected({"--unknown"});
+    rejected({"--config=profile.ini"});
+    rejected({"--config", "a.ini", "--hash", "file"});
+    rejected({"demo", "--"});
+    rejected({"--"});
+    rejected({""});
+    rejected({"--", "demo", "other"});
+}
+
+std::string readProfile(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    CHECK(in.is_open());
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+void writeProfile(const std::filesystem::path& path, const std::string& bytes) {
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << bytes;
+    out.close();
+    CHECK(!!out);
+}
+
+std::string utf8(const std::filesystem::path& path) {
+    const auto bytes = path.u8string();
+    return {bytes.begin(), bytes.end()};
+}
+
+void testProfiles() {
+    namespace fs = std::filesystem;
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto root = fs::temp_directory_path() / ("reluva_profiles_" + std::to_string(stamp));
+    if (!fs::create_directory(root)) { CHECK(false); return; }
+    struct Cleanup {
+        fs::path root;
+        ~Cleanup() { std::error_code ec; fs::remove_all(root, ec); }
+    } cleanup{root};
+    const auto defaultFile = root / "default.ini";
+    const auto a = root / "profile A.ini";
+    const auto b = root / "profile B.ini";
+    const std::string defaultBytes = "; preserve exact default bytes\r\n[demo]\r\n"
+        "engine=generic\r\ngameid=fixture\r\npath=default root\r\n";
+    const std::string aBytes = "[demo]\nengine=generic\ngameid=fixture\npath=profile A root\n";
+    const std::string bBytes = "[demo]\nengine=generic\ngameid=fixture\npath=profile B root\n";
+    writeProfile(defaultFile, defaultBytes);
+    writeProfile(a, aBytes);
+    writeProfile(b, bBytes);
+
+    unsigned defaultLookups = 0;
+    const DefaultConfigPath provider = [&](fs::path& path) {
+        ++defaultLookups;
+        path = defaultFile;
+        return Error::success();
+    };
+    LaunchOptions options;
+    Config defaultConfig;
+    CHECK(!parse({}, options));
+    CHECK(!loadLaunchConfig(options, defaultConfig, provider));
+    CHECK(defaultLookups == 1 && defaultConfig.get("demo", "path") == "default root");
+
+    // Both routes use the same selected Config object, with identical target
+    // IDs but different source roots. Neither may consult default settings.
+    Rig direct;
+    CHECK(!parse({"--config", utf8(a), "demo"}, options));
+    CHECK(!loadLaunchConfig(options, direct.config, provider));
+    CHECK(runHost(direct.system, direct.config, options.directTarget, direct.hooks) == 0);
+    CHECK(direct.choices == 0 && direct.started.size() == 1);
+    if (!direct.started.empty()) CHECK(direct.started[0].path == "profile A root");
+    CHECK(readProfile(a) == aBytes && readProfile(b) == bBytes);
+
+    Rig interactive;
+    CHECK(!parse({"--config", utf8(b)}, options));
+    CHECK(!loadLaunchConfig(options, interactive.config, provider));
+    if (const auto target = configuredTarget(interactive.config, "demo"))
+        interactive.selections = {*target};
+    CHECK(runHost(interactive.system, interactive.config, options.directTarget, interactive.hooks) == 0);
+    CHECK(interactive.choices == 2 && interactive.started.size() == 1);
+    if (!interactive.started.empty()) CHECK(interactive.started[0].path == "profile B root");
+
+    // Emulate settings mutations on the same object supplied to the launcher.
+    direct.config.set("reluva", "last_target", "demo");
+    CHECK(!direct.config.save());
+    const auto savedA = readProfile(a);
+    CHECK(savedA != aBytes && readProfile(b) == bBytes);
+    interactive.config.removeSection("demo");
+    CHECK(!interactive.config.save());
+    CHECK(readProfile(a) == savedA && readProfile(defaultFile) == defaultBytes);
+    Config reopened;
+    CHECK(!reopened.load(a));
+    CHECK(reopened.get("reluva", "last_target") == "demo");
+    CHECK(!reopened.load(b) && reopened.targets().empty());
+
+    const auto fresh = root / "fresh.ini";
+    CHECK(!parse({"--config", utf8(fresh)}, options));
+    Config newConfig;
+    CHECK(!loadLaunchConfig(options, newConfig, provider));
+    CHECK(!fs::exists(fresh) && newConfig.targets().empty());
+    newConfig.set("demo", "path", "fresh root");
+    CHECK(!newConfig.save());
+    CHECK(!reopened.load(fresh) && reopened.get("demo", "path") == "fresh root");
+
+    // The existing M512 staging contract also applies to an override.
+    const auto stage = root / "fresh.ini.reluva-save.tmp";
+    const auto savedFresh = readProfile(fresh);
+    writeProfile(stage, "unrelated stage");
+    newConfig.set("demo", "path", "retry");
+    CHECK(!!newConfig.save());
+    CHECK(readProfile(fresh) == savedFresh && readProfile(stage) == "unrelated stage");
+    CHECK(fs::remove(stage));
+    CHECK(!newConfig.save());
+    CHECK(!reopened.load(fresh) && reopened.get("demo", "path") == "retry");
+
+    for (const auto& bad : {root / "absent-parent" / "profile.ini", root, root / "."}) {
+        CHECK(!parse({"--config", utf8(bad)}, options));
+        Config invalid;
+        CHECK(!!loadLaunchConfig(options, invalid, provider));
+        CHECK(!!invalid.save());
+    }
+    CHECK(!fs::exists(root / "absent-parent"));
+    // An explicit error must also preserve a previously loaded Config.
+    CHECK(!parse({"--config", utf8(root / "absent" / "profile.ini")}, options));
+    CHECK(!!loadLaunchConfig(options, reopened, provider));
+    CHECK(reopened.get("demo", "path") == "retry");
+    CHECK(!parse({"--hash", "file"}, options));
+    CHECK(!!loadLaunchConfig(options, reopened, provider));
+    CHECK(defaultLookups == 1);
+    CHECK(readProfile(defaultFile) == defaultBytes && readProfile(a) == savedA);
+
+    // Legacy default path failure is propagated, not replaced with an empty profile.
+    CHECK(!parse({}, options));
+    CHECK(!!loadLaunchConfig(options, reopened, {}));
+    CHECK(!!loadLaunchConfig(options, reopened, [](fs::path&) {
+        return Error::fail("Unavailable default preferences");
+    }));
+    CHECK(reopened.get("demo", "path") == "retry");
+
+    // Relative paths are resolved once when loaded, even if cwd later changes.
+    const auto previous = fs::current_path();
+    struct RestoreCwd {
+        fs::path path;
+        ~RestoreCwd() { std::error_code ec; fs::current_path(path, ec); }
+    } restore{previous};
+    fs::current_path(root);
+    CHECK(!parse({"--config", "relative profile.ini"}, options));
+    Config relative;
+    CHECK(!loadLaunchConfig(options, relative, provider));
+    fs::current_path(previous);
+    relative.set("demo", "path", "relative");
+    CHECK(!relative.save());
+    CHECK(!reopened.load(root / "relative profile.ini"));
+    CHECK(reopened.get("demo", "path") == "relative");
+    CHECK(defaultLookups == 1 && readProfile(defaultFile) == defaultBytes);
+}
+
 } // namespace
 
 int main() {
     testDirect();
     testInteractive();
     std::printf("M516_SUMMARY checks=%u failures=%d fakeHost=1\n", checks, failures);
+    const auto priorChecks = checks;
+    const auto priorFailures = failures;
+    testLaunchOptions();
+    testProfiles();
+    std::printf("M518_SUMMARY checks=%u failures=%d headlessProfile=1\n",
+                checks - priorChecks, failures - priorFailures);
     return failures ? 1 : 0;
 }

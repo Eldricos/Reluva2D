@@ -7,27 +7,31 @@
 #include "common/fs.h"
 #include "engines/registry.h"
 #include "host/launch_dispatch.h"
+#include "host/launch_options.h"
 #include "launcher/launcher.h"
 
 #include <SDL3/SDL_main.h>
 
 #include <cstdio>
-#include <cstring>
 #include <filesystem>
 #include <memory>
-#include <optional>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace reluva { void registerStafuRuntimeUi(); }
 using namespace reluva;
 
-static std::filesystem::path configPath() {
+static Error defaultConfigPath(std::filesystem::path& path) {
     std::filesystem::path dir;
     if (char* pref = SDL_GetPrefPath("reluva", "reluva")) {
         dir = std::filesystem::u8path(pref);
         SDL_free(pref);
     }
-    return dir.empty() ? dir : dir / "reluva.ini";
+    if (dir.empty())
+        return Error::fail(std::string("Cannot locate configuration directory: ") + SDL_GetError());
+    path = dir / "reluva.ini";
+    return Error::success();
 }
 
 // `reluva --hash <file>...` prints detection signatures for building tables.
@@ -47,8 +51,15 @@ static int printHashes(int argc, char** argv) {
 }
 
 int main(int argc, char** argv) {
-    if (argc >= 2 && std::strcmp(argv[1], "--hash") == 0)
-        return printHashes(argc, argv);
+    std::vector<std::string_view> args;
+    for (int i = 1; i < argc; ++i) args.emplace_back(argv[i]);
+    LaunchOptions options;
+    if (Error err = parseLaunchOptions(args, options)) {
+        std::fprintf(stderr, "%s\nUsage: reluva [--config <file>] [target]\n"
+                            "       reluva --hash <files...>\n", err.message.c_str());
+        return 1;
+    }
+    if (options.hashMode) return printHashes(argc, argv);
 
     SdlSystem system;
     if (Error err = system.init()) {
@@ -58,20 +69,18 @@ int main(int argc, char** argv) {
     }
 
     Config config;
-    auto path = configPath();
-    Error configError = path.empty()
-        ? Error::fail(std::string("Cannot locate configuration directory: ") + SDL_GetError())
-        : config.load(path);
+    Error configError = loadLaunchConfig(options, config, defaultConfigPath);
     if (configError) {
+        std::fprintf(stderr, "%s\n", configError.message.c_str());
         SDL_Log("%s", configError.message.c_str());
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Reluva", configError.message.c_str(), nullptr);
         return 1;
     }
 
+    if (options.configPath) SDL_Log("Using explicit configuration: %s", options.configPath->c_str());
+
     // Keep ImGui initialized for valid direct runs as well as launcher mode.
     // Invalid target/engine requests never need to construct the launcher.
-    const std::optional<std::string> direct = argc >= 2
-        ? std::optional<std::string>{argv[1]} : std::nullopt;
     std::unique_ptr<Launcher> launcher;
     const auto ensureLauncher = [&]() -> Launcher& {
         if (!launcher) launcher = std::make_unique<Launcher>(system, config);
@@ -88,5 +97,5 @@ int main(int argc, char** argv) {
     };
     hooks.launcherStatus = [&](const std::string& status) { ensureLauncher().setStatus(status); };
     hooks.directError = [](const std::string& error) { std::fprintf(stderr, "%s\n", error.c_str()); };
-    return runHost(system, config, direct, hooks);
+    return runHost(system, config, options.directTarget, hooks);
 }
