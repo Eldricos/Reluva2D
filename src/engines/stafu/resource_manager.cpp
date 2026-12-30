@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <fstream>
 #include <limits>
+#include <utility>
 
 namespace reluva::stafu {
 namespace {
@@ -36,7 +37,8 @@ bool readLoose(const std::filesystem::path& path, std::vector<uint8_t>& bytes,
     std::error_code ec;
     const uint64_t size = std::filesystem::file_size(path, ec);
     if (ec) { error = ec.message(); return false; }
-    if (size > maxBytes || size > uint64_t(std::numeric_limits<std::streamsize>::max())) {
+    if (size > maxBytes || size > uint64_t(std::numeric_limits<std::streamsize>::max()) ||
+        size > uint64_t(std::numeric_limits<size_t>::max())) {
         error = "loose resource exceeds memory limit"; return false;
     }
     std::ifstream f(path, std::ios::binary);
@@ -46,6 +48,7 @@ bool readLoose(const std::filesystem::path& path, std::vector<uint8_t>& bytes,
         error = "cannot read loose resource"; return false;
     }
     bytes = std::move(data);
+    error.clear();
     return true;
 }
 }
@@ -67,19 +70,25 @@ bool ResourceManager::open(const std::filesystem::path& installedRoot,
     }
     // A missing archive is allowed when the corresponding source is partial.
     // A present but corrupt archive is not silently ignored.
+    // Publish the new archive set only after every present archive opens.
+    // A failed reopen leaves no old or partially initialized source visible.
+    ZipArchive main, installer;
+    bool mainReady = false, installerReady = false;
     if (!cdRoot.empty()) {
-        for (const auto& spec : {std::pair{"STTNG.ZIP", &main_}, {"STTNGINS.ZIP", &installer_}}) {
+        for (const auto& spec : {std::pair{"STTNG.ZIP", &main}, {"STTNGINS.ZIP", &installer}}) {
             const auto path = loose(cdRoot, spec.first);
             if (path.empty()) continue;
             if (!spec.second->open(path, error)) {
                 error = std::string(spec.first) + ": " + error;
                 return false;
             }
-            if (spec.second == &main_) mainReady_ = true;
-            else installerReady_ = true;
+            if (spec.second == &main) mainReady = true;
+            else installerReady = true;
         }
     }
     installedRoot_ = installedRoot;
+    main_ = std::move(main); installer_ = std::move(installer);
+    mainReady_ = mainReady; installerReady_ = installerReady;
     error.clear();
     return true;
 }

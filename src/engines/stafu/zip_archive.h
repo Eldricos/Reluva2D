@@ -14,6 +14,9 @@ struct ZipEntry {
 };
 // Read-only ZIP reader. Open once, look up entries repeatedly.
 // Each read validates local headers, data boundaries, uncompressed size and CRC-32.
+// For bit-3 entries, local CRC/size placeholders are allowed; the central
+// record and actual decoded data are checked (not the descriptor itself).
+// Failed open clears the index; failed read clears bytes; success clears error.
 // Entry lookup is ASCII case-insensitive; case-colliding entries are rejected. No ZIP64, multi-disk or encrypted ZIP support.
 class ZipArchive {
 public:

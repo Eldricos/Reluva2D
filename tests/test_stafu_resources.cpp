@@ -8,7 +8,8 @@
 
 namespace {
 int failures = 0;
-#define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #x); ++failures; } } while (0)
+unsigned checks = 0;
+#define CHECK(x) do { ++checks; if (!(x)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #x); ++failures; } } while (0)
 void w16(std::vector<uint8_t>& v, uint16_t n) { v.push_back(uint8_t(n)); v.push_back(uint8_t(n >> 8)); }
 void w32(std::vector<uint8_t>& v, uint32_t n) { w16(v, uint16_t(n)); w16(v, uint16_t(n >> 16)); }
 void write(const std::filesystem::path& path, const std::vector<uint8_t>& data) {
@@ -68,6 +69,46 @@ int main() {
     CHECK(resources.read("shared.db", bytes, error) && str(bytes) == "loose");
     CHECK(!resources.read("installer.exe", bytes, error));
     CHECK(!resources.open({}, {}, error));
+    // A failed open must not leave an already parsed archive visible.
+    CHECK(resources.open(installed, cd, error));
+    write(cd / "STTNGINS.ZIP", {1, 2, 3});
+    CHECK(!resources.open(installed, cd, error));
+    CHECK(error == "STTNGINS.ZIP: ZIP end record missing");
+    CHECK(!resources.locate("shared.db", loc));
+    bytes = {0xaa};
+    CHECK(!resources.read("shared.db", bytes, error));
+    CHECK(bytes.empty() && error == "resource not found or unsafe name");
+    makeZip(cd / "STTNGINS.ZIP", "installer.exe", "installer");
+    CHECK(resources.open(installed, cd, error));
+    CHECK(resources.read("shared.db", bytes, error, 5) && str(bytes) == "loose");
+    CHECK(!resources.read("shared.db", bytes, error, 4));
+    CHECK(bytes.empty() && error == "loose resource exceeds memory limit");
+    CHECK(resources.read("shared.db", bytes, error, 5) && str(bytes) == "loose" && error.empty());
+    std::ofstream(installed / "EMPTY.DAT", std::ios::binary).close();
+    CHECK(resources.read("empty.dat", bytes, error, 0) && bytes.empty() && error.empty());
+    CHECK(resources.read("installer.exe", bytes, error, 9) && str(bytes) == "installer");
+    CHECK(!resources.read("installer.exe", bytes, error, 8));
+    CHECK(bytes.empty() && error == "entry exceeds requested memory limit");
+    CHECK(resources.read("installer.exe", bytes, error, 9) && error.empty());
+    for (const std::string& unsafe : {std::string{}, std::string("."), std::string(".."),
+         std::string("a/b"), std::string("a\\b"), std::string("a:b"), std::string("a\0b", 3)}) {
+        bytes = {0xaa};
+        CHECK(!resources.read(unsafe, bytes, error));
+        CHECK(bytes.empty() && error == "resource not found or unsafe name");
+    }
+    // Missing archive is allowed; malformed present archive is not.
+    fs::remove(cd / "STTNGINS.ZIP");
+    CHECK(resources.open(installed, cd, error));
+    CHECK(!resources.locate("installer.exe", loc));
+    CHECK(resources.locate("shared.db", loc) && loc.origin == st::ResourceOrigin::InstalledFile);
+    write(cd / "STTNG.ZIP", {1, 2, 3});
+    CHECK(!resources.open(installed, cd, error));
+    CHECK(error == "STTNG.ZIP: ZIP end record missing");
+    CHECK(!resources.locate("shared.db", loc));
+    makeZip(cd / "STTNG.ZIP", "shared.db", "main");
+    CHECK(resources.open({}, cd, error));
+    CHECK(resources.read("shared.db", bytes, error, 4) && str(bytes) == "main" && error.empty());
     fs::remove_all(root);
+    std::printf("M508_SUMMARY suite=resources checks=%u failures=%d syntheticOnly=1\n", checks, failures);
     return failures ? 1 : 0;
 }

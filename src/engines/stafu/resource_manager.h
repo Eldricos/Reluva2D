@@ -15,6 +15,8 @@ struct ResourceLocation {
 // Source roots are explicit and may differ from managed installation paths.
 // Priority: installed loose files, main ZIP, then installer ZIP.
 // Only flat resource names are accepted to prevent directory traversal.
+// A failed open leaves no accessible sources. Failed reads clear bytes;
+// successful opens and reads clear error.
 class ResourceManager {
 public:
     bool open(const std::filesystem::path& installedRoot,

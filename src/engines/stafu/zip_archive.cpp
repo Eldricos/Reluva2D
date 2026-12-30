@@ -115,6 +115,14 @@ bool ZipArchive::read(const std::string& name, std::vector<uint8_t>& bytes,
     if (u16(local.data() + 6) != e->flags || u16(local.data() + 8) != e->method) {
         error = "local and central header mismatch"; return false;
     }
+    // Bit 3 permits CRC/sizes to be deferred to a data descriptor. For
+    // ordinary local headers, all three values must agree with the directory.
+    if (!(e->flags & 8) &&
+        (u32(local.data() + 14) != e->crc32 ||
+         u32(local.data() + 18) != e->compressedSize ||
+         u32(local.data() + 22) != e->uncompressedSize)) {
+        error = "local and central CRC or size mismatch"; return false;
+    }
     const size_t nameLen = u16(local.data() + 26);
     const uint64_t start = uint64_t(e->localOffset) + 30 + nameLen + u16(local.data() + 28);
     if (start > directoryOffset_ || e->compressedSize > directoryOffset_ - start ||
