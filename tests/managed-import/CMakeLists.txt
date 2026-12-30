@@ -1,0 +1,31 @@
+cmake_minimum_required(VERSION 3.24)
+
+# Standalone mode requires only a C++17 compiler, no engine dependencies.
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    project(managed_import_safety LANGUAGES CXX)
+    include(CTest)
+    if(NOT BUILD_TESTING)
+        return()
+    endif()
+    add_library(reluva_managed_import STATIC ../../src/tools/managed_import_stage.cpp)
+    target_include_directories(reluva_managed_import PUBLIC ../../src)
+    set_target_properties(reluva_managed_import PROPERTIES
+        CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+    if(MSVC)
+        target_compile_options(reluva_managed_import PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(reluva_managed_import PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+    endif()
+endif()
+
+add_executable(reluva_managed_import_tests ../test_managed_import_stage.cpp)
+target_link_libraries(reluva_managed_import_tests PRIVATE reluva_managed_import)
+set_target_properties(reluva_managed_import_tests PROPERTIES
+    CXX_STANDARD 17 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+if(MSVC)
+    target_compile_options(reluva_managed_import_tests PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(reluva_managed_import_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion)
+endif()
+add_test(NAME stafu_managed_import_safety COMMAND reluva_managed_import_tests)
+set_tests_properties(stafu_managed_import_safety PROPERTIES LABELS "stafu;managed-import" TIMEOUT 60)

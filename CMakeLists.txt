@@ -50,6 +50,11 @@ else()
     target_compile_options(reluva_warnings INTERFACE -Wall -Wextra -Wpedantic)
 endif()
 
+# --- generic managed directory import ------------------------------------------
+add_library(reluva_managed_import STATIC src/tools/managed_import_stage.cpp)
+target_include_directories(reluva_managed_import PUBLIC src)
+target_link_libraries(reluva_managed_import PRIVATE reluva_warnings)
+
 # --- common: platform-independent core, no SDL allowed here -------------------
 add_library(reluva_common STATIC
     src/common/config.cpp
@@ -95,7 +100,7 @@ add_executable(reluva
     src/tools/stafu_install_validate.cpp
     src/tools/stafu_install_stage.cpp
     src/tools/stafu_install_from_cd.cpp)
-target_link_libraries(reluva PRIVATE reluva_engines imgui SDL3::SDL3 reluva_warnings)
+target_link_libraries(reluva PRIVATE reluva_engines imgui SDL3::SDL3 reluva_warnings reluva_managed_import)
 
 # --- developer tools -----------------------------------------------------------
 add_executable(reluva-tool
@@ -218,7 +223,7 @@ if(NOT ZLIB_FOUND)
     add_library(ZLIB::ZLIB ALIAS zlibstatic)
 endif()
 target_link_libraries(reluva_engines PUBLIC ZLIB::ZLIB)
-target_link_libraries(reluva-tool PRIVATE reluva_engines reluva_warnings)
+target_link_libraries(reluva-tool PRIVATE reluva_engines reluva_warnings reluva_managed_import)
 
 add_executable(reluva-stafu-inventory src/tools/stafu_inventory_tool.cpp)
 target_link_libraries(reluva-stafu-inventory PRIVATE reluva_engines reluva_warnings)
@@ -609,4 +614,5 @@ if(RELUVA_BUILD_TESTS)
 
     # M504: standalone synthetic reader tests; no engine dependency.
     add_subdirectory(scripts/stafu-m503-native-reader)
+    add_subdirectory(tests/managed-import)
 endif()

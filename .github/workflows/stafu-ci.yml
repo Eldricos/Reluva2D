@@ -47,3 +47,20 @@ jobs:
           name: stafu-synthetic-linux-report
           path: build-synthetic/stafu-synthetic-linux.xml
           if-no-files-found: warn
+  managed-import-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure isolated import tests
+        run: cmake -S tests/managed-import -B build-managed-import -DCMAKE_BUILD_TYPE=Release
+      - name: Build isolated import tests
+        run: cmake --build build-managed-import --parallel 2
+      - name: Test isolated managed import
+        run: ctest --test-dir build-managed-import --output-on-failure --output-junit stafu-managed-import-linux.xml
+      - name: Upload import test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stafu-managed-import-linux-report
+          path: build-managed-import/stafu-managed-import-linux.xml
+          if-no-files-found: warn
