@@ -100,6 +100,7 @@ add_library(reluva_engines STATIC
     src/engines/stafu/stafu.cpp
     src/engines/stafu/source_inventory.cpp
     src/engines/stafu/source_detection.cpp
+    src/engines/stafu/source_session.cpp
     src/engines/stafu/zip_archive.cpp
     src/engines/stafu/resource_manager.cpp
     src/engines/stafu/computer_database_index.cpp
@@ -362,6 +363,10 @@ if(RELUVA_BUILD_TESTS)
     add_executable(reluva_stafu_resource_tests tests/test_stafu_resources.cpp)
     target_link_libraries(reluva_stafu_resource_tests PRIVATE reluva_engines reluva_warnings)
     add_test(NAME stafu_resources COMMAND reluva_stafu_resource_tests)
+
+    add_executable(reluva_stafu_source_session_tests tests/test_stafu_source_session.cpp)
+    target_link_libraries(reluva_stafu_source_session_tests PRIVATE reluva_engines reluva_warnings)
+    add_test(NAME stafu_source_session COMMAND reluva_stafu_source_session_tests)
 
     add_executable(reluva_stafu_computer_index_tests tests/test_stafu_computer_index.cpp)
     target_link_libraries(reluva_stafu_computer_index_tests PRIVATE reluva_engines reluva_warnings)

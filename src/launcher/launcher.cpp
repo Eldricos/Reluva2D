@@ -6,9 +6,11 @@
 #include "backends/sdl3/sdl_system.h"
 #include "engines/registry.h"
 #include "engines/stafu/source_detection.h"
-#include "engines/stafu/resource_manager.h"
+#include "engines/stafu/source_session.h"
 
 #include <imgui.h>
+#include <array>
+#include <utility>
 #include <filesystem>
 
 int stafuInstallFromCd(const char* cd, const char* destination);
@@ -473,26 +475,31 @@ std::string computerDisplay(const stafu::ComputerStringIndex::Field& field) {
 void Launcher::openComputer(const GameTarget& target) {
     computerBrowser_.reset();
     computerOpen_=false;
-    std::filesystem::path cd=target.cdPath;
-    if(cd.empty()) {
-        std::error_code ec;
-        if(std::filesystem::is_directory(target.path/"cd",ec))cd=target.path/"cd";
-    }
-    stafu::ResourceManager resources;
+    computerGraph_ = {};
+    computerStrings_ = {};
+    // The browser intentionally permits partial sources and only requires
+    // the resource it consumes. It does not impose runtime recognition.
+    const std::array required{stafu::RequiredResource{"computer.db"}};
+    stafu::SourceSession session;
     std::string error;
-    std::vector<uint8_t> bytes;
-    if(!resources.open(target.path,cd,error) ||
-       !resources.read("computer.db",bytes,error) ||
-       !computerGraph_.parse(bytes,error) ||
-       !computerStrings_.parse(bytes,error)) {
-        status_="Ship's computer: "+error;
+    if (!stafu::preflightSourceSession(target.path, target.cdPath,
+            stafu::RecognitionPolicy::ResourceAccessOnly, required, session, error)) {
+        status_ = "Ship's computer: " + error;
         return;
     }
-    if(computerGraph_.nodes().empty() ||
-       computerGraph_.nodes().size()!=computerStrings_.entries().size()) {
-        status_="Ship's computer: inconsistent database entries.";
+    stafu::ComputerNavigationIndex graph;
+    stafu::ComputerStringIndex strings;
+    const auto& bytes = session.verified[0].bytes;
+    if (!graph.parse(bytes, error) || !strings.parse(bytes, error)) {
+        status_ = "Ship's computer: " + error;
         return;
     }
+    if (graph.nodes().empty() || graph.nodes().size() != strings.entries().size()) {
+        status_ = "Ship's computer: inconsistent database entries.";
+        return;
+    }
+    computerGraph_ = std::move(graph);
+    computerStrings_ = std::move(strings);
     computerBrowser_=std::make_unique<stafu::ComputerBrowser>(computerGraph_);
     computerOpen_=true;
 }
