@@ -82,7 +82,11 @@ std::optional<GameTarget> Launcher::run() {
 
     if (launch) {
         config_.set(Config::kGlobalSection, "last_target", launch->target);
-        config_.save();
+        if (Error err = config_.save()) {
+            status_ = "Last target changed in memory, but could not save settings: " + err.message;
+            SDL_Log("%s", status_.c_str());
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_WARNING, "Reluva", status_.c_str(), sys_.window());
+        }
     }
     return launch;
 }
@@ -168,8 +172,10 @@ void Launcher::drawUi(std::optional<GameTarget>& launch, bool& quit) {
     ImGui::BeginDisabled(!haveSelection || installRunning_);
     if (ImGui::Button("Remove", bsize)) {
         config_.removeSection(selected_);
-        config_.save();
-        status_ = "Removed " + selected_;
+        if (Error err = config_.save())
+            status_ = "Removed " + selected_ + " in memory, but could not save settings: " + err.message;
+        else
+            status_ = "Removed " + selected_;
         selected_.clear();
     }
     ImGui::EndDisabled();

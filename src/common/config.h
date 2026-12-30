@@ -6,6 +6,7 @@
 #include "common/types.h"
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -18,8 +19,16 @@ class Config {
 public:
     static constexpr const char* kGlobalSection = "reluva";
 
+    // Missing file in an existing directory is a fresh config. Errors leave
+    // the prior path and contents intact; a failed initial load cannot save.
     Error load(const std::filesystem::path& path);
+    // Checked sibling staging and publication; never truncates the live file.
     Error save() const;
+    // Deterministic failure seam for tests. Return false before a phase to
+    // simulate failure; callbacks must not manipulate the staging file.
+    enum class SavePhase { Write, Flush, Close, Publish };
+    using SaveCheck = std::function<bool(SavePhase)>;
+    Error save(const SaveCheck& beforePhase) const;
 
     std::string get(const std::string& section, const std::string& key,
                     const std::string& fallback = {}) const;

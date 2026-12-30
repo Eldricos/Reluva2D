@@ -20,12 +20,12 @@ namespace reluva { void registerStafuRuntimeUi(); }
 using namespace reluva;
 
 static std::filesystem::path configPath() {
-    std::filesystem::path dir = ".";
+    std::filesystem::path dir;
     if (char* pref = SDL_GetPrefPath("reluva", "reluva")) {
-        dir = pref;
+        dir = std::filesystem::u8path(pref);
         SDL_free(pref);
     }
-    return dir / "reluva.ini";
+    return dir.empty() ? dir : dir / "reluva.ini";
 }
 
 // `reluva --hash <file>...` prints detection signatures for building tables.
@@ -56,7 +56,15 @@ int main(int argc, char** argv) {
     }
 
     Config config;
-    config.load(configPath());
+    auto path = configPath();
+    Error configError = path.empty()
+        ? Error::fail(std::string("Cannot locate configuration directory: ") + SDL_GetError())
+        : config.load(path);
+    if (configError) {
+        SDL_Log("%s", configError.message.c_str());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Reluva", configError.message.c_str(), nullptr);
+        return 1;
+    }
 
     // `reluva <target>` starts a configured game (or "testbed") directly and
     // exits when it ends; otherwise the launcher runs.

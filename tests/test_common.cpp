@@ -9,9 +9,18 @@
 #include "common/md5.h"
 #include "common/text.h"
 
+#include <chrono>
 #include <cstdio>
+#include <iterator>
 #include <fstream>
 #include <string>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace reluva;
 
@@ -69,17 +78,187 @@ static void testConfig(const std::filesystem::path& tmp) {
     auto path = tmp / "test.ini";
     {
         Config c;
-        c.load(path);
+        CHECK(!c.load(path));
         c.set(Config::kGlobalSection, "last_target", "foo");
         c.set("foo", "path", "/games/foo bar");
         CHECK(!c.save());
     }
     Config c;
-    c.load(path);
+    CHECK(!c.load(path));
     CHECK(c.get("foo", "path") == "/games/foo bar");
     CHECK(c.targets().size() == 1);
     CHECK(c.get("foo", "missing", "dflt") == "dflt");
     std::filesystem::remove_all(tmp);
+}
+
+// All persistence fixtures below are synthetic, in an exclusively owned
+// directory. Each failed save must preserve live bytes and allow a retry.
+static std::string readBytes(const std::filesystem::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    CHECK(in.is_open());
+    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+}
+
+static void writeBytes(const std::filesystem::path& path, const std::string& bytes) {
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << bytes;
+    out.close();
+    CHECK(!!out);
+}
+
+static void testConfigPersistence() {
+    namespace fs = std::filesystem;
+    const auto unique = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto root = fs::temp_directory_path() / ("reluva_config_" + std::to_string(unique));
+    if (!fs::create_directory(root)) {
+        CHECK(false);
+        return;
+    }
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{root};
+
+    const auto path = root / "settings.ini";
+    const auto stage = root / "settings.ini.reluva-save.tmp";
+    const std::string original = "; comment\r\n[ reluva ]\r\nlast_target=demo\r\n"
+                                 "ignored\r\n[demo]\r\npath=old\r\npath=old=path\r\n";
+    Config c;
+    CHECK(!!c.save());
+    CHECK(!!c.load(root / "missing-parent" / "settings.ini"));
+    CHECK(!!c.save());
+    CHECK(!c.load(path));
+    CHECK(c.targets().empty());
+    c.set("demo", "path", "new path=with equals");
+
+    for (auto phase : {Config::SavePhase::Write, Config::SavePhase::Flush,
+                       Config::SavePhase::Close, Config::SavePhase::Publish}) {
+        bool reached = false;
+        CHECK(!!c.save([&](Config::SavePhase p) { if (p == phase) { reached = true; return false; } return true; }));
+        CHECK(reached);
+        CHECK(!fs::exists(path));
+        CHECK(!fs::exists(stage));
+    }
+
+    // A destination appearing after staging is not ours to overwrite.
+    CHECK(!!c.save([&](Config::SavePhase p) {
+        if (p == Config::SavePhase::Publish) writeBytes(path, original);
+        return true;
+    }));
+    CHECK(readBytes(path) == original);
+    CHECK(!fs::exists(stage));
+
+    CHECK(!c.load(path));
+    CHECK(c.get("demo", "path") == "old=path");
+    CHECK(c.get("reluva", "last_target") == "demo");
+    c.set("demo", "path", "new path=with equals");
+    for (auto phase : {Config::SavePhase::Write, Config::SavePhase::Flush,
+                       Config::SavePhase::Close, Config::SavePhase::Publish}) {
+        bool reached = false;
+        CHECK(!!c.save([&](Config::SavePhase p) { if (p == phase) { reached = true; return false; } return true; }));
+        CHECK(reached);
+        CHECK(readBytes(path) == original);
+        CHECK(!fs::exists(stage));
+        CHECK(c.get("demo", "path") == "new path=with equals");
+    }
+
+    writeBytes(stage, "unrelated staging file");
+    CHECK(!!c.save());
+    CHECK(readBytes(stage) == "unrelated staging file");
+    CHECK(readBytes(path) == original);
+    fs::remove(stage);
+    fs::create_directory(stage);
+    CHECK(!!c.save());
+    CHECK(fs::is_directory(stage));
+    CHECK(readBytes(path) == original);
+    fs::remove(stage);
+
+    // Links are rejected where the OS grants permission to create them.
+    const auto link = root / "link.ini";
+    std::error_code ec;
+    fs::create_symlink(path, link, ec);
+    if (!ec) {
+        CHECK(!!c.load(link));
+        CHECK(fs::is_symlink(link));
+        CHECK(readBytes(path) == original);
+        fs::remove(link);
+        fs::create_symlink(path, stage, ec);
+        if (!ec) {
+            CHECK(!!c.save());
+            CHECK(fs::is_symlink(stage));
+            CHECK(readBytes(path) == original);
+            fs::remove(stage);
+        }
+    } else {
+        std::printf("Config symlink check skipped: creation unsupported or not permitted\n");
+    }
+
+    // A present but unreadable file must not be treated as a fresh config.
+    const auto blocked = root / "blocked.ini";
+    writeBytes(blocked, "[blocked]\nkey=value\n");
+#ifdef _WIN32
+    HANDLE lock = CreateFileW(blocked.c_str(), GENERIC_READ, 0, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    CHECK(lock != INVALID_HANDLE_VALUE);
+    if (lock != INVALID_HANDLE_VALUE) {
+        CHECK(!!c.load(blocked));
+        CHECK(CloseHandle(lock) != 0);
+    }
+#else
+    fs::permissions(blocked, fs::perms::none, fs::perm_options::replace, ec);
+    CHECK(!ec);
+    if (!ec) {
+        if (!std::ifstream(blocked)) {
+            CHECK(!!c.load(blocked));
+        } else {
+            std::printf("Config unreadable-file check skipped: effective permissions allow reads\n");
+        }
+        fs::permissions(blocked, fs::perms::owner_read | fs::perms::owner_write,
+                        fs::perm_options::replace, ec);
+        CHECK(!ec);
+    }
+#endif
+    CHECK(readBytes(blocked) == "[blocked]\nkey=value\n");
+    CHECK(c.get("demo", "path") == "new path=with equals");
+
+    CHECK(!!c.load(root));
+    CHECK(!!c.load(root / "missing-parent" / "settings.ini"));
+    CHECK(!!c.load(fs::path(std::string("invalid\0name", 12))));
+#ifdef _WIN32
+    CHECK(!!c.load(root / "NUL.ini"));
+    CHECK(!!c.load(root / "settings.ini:stream"));
+    CHECK(!!c.load(root / "trailing.ini."));
+#endif
+    CHECK(c.get("demo", "path") == "new path=with equals");
+    CHECK(c.get("reluva", "last_target") == "demo");
+
+    c.set("demo", "path", "bad\nvalue");
+    CHECK(!!c.save());
+    CHECK(readBytes(path) == original);
+    c.set("demo", "path", " padded ");
+    CHECK(!!c.save());
+    CHECK(readBytes(path) == original);
+    c.set("demo", "path", "new path=with equals");
+    c.set("demo", "invalid=key", "x");
+    CHECK(!!c.save());
+    CHECK(readBytes(path) == original);
+    c.removeSection("demo");
+    c.set("demo", "path", "new path=with equals");
+    CHECK(!c.save());
+    CHECK(!fs::exists(stage));
+    CHECK(readBytes(path) == "[demo]\npath=new path=with equals\n\n[reluva]\nlast_target=demo\n\n");
+    Config reload;
+    CHECK(!reload.load(path));
+    CHECK(reload.get("demo", "path") == "new path=with equals");
+    CHECK(reload.get("reluva", "last_target") == "demo");
+
+    const auto fresh = root / "fresh.ini";
+    CHECK(!reload.load(fresh));
+    CHECK(reload.targets().empty());
+    reload.set("generic", "path", "new installation");
+    CHECK(!reload.save());
+    CHECK(readBytes(fresh) == "[generic]\npath=new installation\n\n");
+    CHECK(readBytes(path) == "[demo]\npath=new path=with equals\n\n[reluva]\nlast_target=demo\n\n");
 }
 
 static void testUtf16() {
@@ -96,6 +275,7 @@ int main() {
     testUtf16();
     testFsAndDetection(tmp / "fs");
     testConfig(tmp / "cfg");
+    testConfigPersistence();
     if (failures)
         std::fprintf(stderr, "%d check(s) failed\n", failures);
     else
