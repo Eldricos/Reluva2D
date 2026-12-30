@@ -13,12 +13,14 @@ src/common/        platform-independent core: System interface, events,
                    surfaces, config, case-insensitive file lookup, detection
 src/backends/sdl3/ the only code that touches SDL (window, rendering, input, audio)
 src/launcher/      Dear ImGui game list: add / remove / start games
+src/host/          platform-independent launch dispatch and lifecycle
 src/engines/       one directory per engine, plus registry.cpp listing them
   testbed/         built-in test "game" that exercises the backend
+  stafu/           source detection, resource access and diagnostic prototype
   newworlds/       Star Trek: New Worlds: archive, string table, texture and
                    model readers; currently runs as a model and texture viewer
 src/tools/         reluva-tool, utilities for studying game data
-tests/             unit tests for common/
+tests/             common, host and engine regression/contract tests
 ```
 
 Engines only use `common/` and `engines/engine.h`. They never include SDL.
@@ -37,6 +39,10 @@ cmake --build build -j
 See **[docs/BUILDING.md](docs/BUILDING.md)** for step-by-step instructions for
 Linux (with each distro's packages) and Windows with Visual Studio 2022.
 
+For dependency-free common or host development, see the isolated build modes
+in [M513](docs/stafu-m513-isolated-common-build.md) and
+[M516](docs/stafu-m516-host-dispatch-lifecycle.md). Use separate build directories.
+
 ## Usage
 
 - `reluva` opens the launcher. *Add Game...* scans a folder for supported games.
@@ -45,7 +51,8 @@ Linux (with each distro's packages) and Windows with Visual Studio 2022.
 - `reluva --hash <files...>` prints detection signatures for an engine's table.
 - `reluva-tool` has developer tools for studying game data: `hexdump`,
   `cat-probe`, `cat-list` and `cat-extract` (New Worlds archives).
-- In game: **Ctrl+F5** returns to the launcher, **Alt+Enter** toggles fullscreen.
+- In launcher-started sessions: **Ctrl+F5** returns to the launcher;
+  direct sessions exit on return. **Alt+Enter** toggles fullscreen.
 - New Worlds currently opens as a data viewer. **Tab** switches between models,
   textures and maps, **Left/Right** step through them and **F** cycles filters. For
   models, drag with the mouse (or **W/A/S/D**) to rotate, use the wheel (or
@@ -60,6 +67,13 @@ Linux (with each distro's packages) and Windows with Visual Studio 2022.
 
 The config is saved as `reluva.ini` in SDL's preferences folder
 (`~/.local/share/reluva/reluva/` on Linux, `%APPDATA%\reluva\reluva\` on Windows).
+
+## STAFU development status
+
+The infrastructure phase M512–M516 has passed its automated acceptance gate.
+See [M517 — phase closeout and proposed roadmap](docs/stafu-m517-development-phase-closeout.md)
+for exact CI results, outstanding manual checks and the next decision. This is
+not a claim of complete original-game support.
 
 ## Adding an engine
 

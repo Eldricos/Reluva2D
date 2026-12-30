@@ -2,6 +2,8 @@
 
 **Review date:** 2026-12-30. **Reviewed branch:** `feature/stafu-engine`, `8af9af6bcb210600f0e8d4eae4fb3de263a90e2d` (M510). This checkpoint reviews current repository-owned code, tests and accepted results, then orders concrete independently testable work. It is not a gameplay-completion estimate or a commitment to recreate the original game, its content or specific mechanics.
 
+**Follow-up:** [M517](stafu-m517-development-phase-closeout.md) records the actual M512–M516 automated acceptance, remaining operator checks and proposed next phase. The plan below is retained as the historical M511 baseline.
+
 ## 1. Accepted baseline
 
 | Milestone | Disposition | Evidence |
