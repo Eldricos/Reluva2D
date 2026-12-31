@@ -78,10 +78,11 @@ The config is saved as `reluva.ini` in SDL's preferences folder
 
 ## STAFU development status
 
-The infrastructure phase M512–M516 has passed its automated acceptance gate.
-See [M517 — phase closeout and proposed roadmap](docs/stafu-m517-development-phase-closeout.md)
-for exact CI results, outstanding manual checks and the next decision. This is
-not a claim of complete original-game support.
+The infrastructure and runtime-delivery phases M512–M521 have passed their
+respective automated acceptance gates. See [M522 — phase acceptance review](docs/stafu-m522-phase-acceptance-review.md)
+for CI and package evidence, outstanding native checks and the proposed next
+phase. See [M517](docs/stafu-m517-development-phase-closeout.md) for the
+historical baseline. This is not a claim of complete original-game support.
 
 ## Adding an engine
 

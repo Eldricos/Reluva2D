@@ -2,6 +2,8 @@
 
 **Review date:** 2026-12-30. **Branch:** `feature/stafu-engine`. **Reviewed baseline:** `44e75c51980d666449e51418c0ff000e0aca94ec` (M516). This is a documentation-only decision gate following [M511](stafu-m511-development-roadmap.md), not another decoder experiment, a gameplay implementation, or a release acceptance.
 
+**Follow-up:** [M522](stafu-m522-phase-acceptance-review.md) records the actual M518–M521 automated acceptance, verified development package and open operator checks. The roadmap below remains the historical M517 plan.
+
 ## 1. Acceptance decision
 
 Close M512–M516 as **automatically verified infrastructure implementation**. Keep interactive operator acceptance open for the changed behavior. The user previously confirmed that the M509 launcher worked; that observation applies to M509, not to subsequent changes. M516's completed CI was inspected directly, as were the four preceding implementation runs. No new local executable or interactive session was run in M517.
