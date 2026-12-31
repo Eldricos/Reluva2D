@@ -3,7 +3,7 @@
 **Project:** Clean-room reimplementation of *Star Trek: The Next Generation – A Final Unity* (STAFU) in Reluva2D  
 **Repository:** https://github.com/Eldricos/Reluva2D  
 **Working branch:** `feature/stafu-engine`  
-**Status (M511):** M506–M510 are accepted; source handling and a runtime prototype exist, with 109 Windows and 4 isolated Linux tests passing at M510. See the [current development roadmap](stafu-m511-development-roadmap.md). This document preserves the original project intentions and historical decisions; it is not an implementation commitment or a claim of playable compatibility.
+**Status (M523):** Source handling and runtime diagnostic infrastructure are implemented; the operator reports the added launcher features work correctly. [M523 — resource-format research reassessment](stafu-m523-research-reassessment.md) is the active roadmap. SPR payload semantics and original runtime behavior remain unresolved. This document preserves the original project intentions and historical decisions; it is not an implementation commitment or claim of playable compatibility.
 
 ## 1. Goal and scope
 
@@ -126,13 +126,26 @@ Determine whether the original installer created configuration or setup files, s
 - Test detection, inventory, import verification, failure handling, and retry behavior.
 - Focus first on a complete playable Windows implementation; consider other platforms after the core is reliable.
 
-## 7. Immediate next task (updated at M511)
+## 7. Immediate next task (updated at M523)
 
-M506–M510 closed the readiness, managed-directory staging, resource-access failure handling, prototype diagnostics and evidence-maintenance phase. M509 launcher behavior was confirmed by the operator; M510 CI passed. Historical reports and limitations remain preserved.
+M512–M521 infrastructure work has been accepted at its automated gates. M522
+CI passed, and the operator reported that the added launcher features work
+correctly. Move launcher work to maintenance; retain the existing tests and
+fix actual regressions or research blockers. The original resource-format
+questions are not answered by those tests.
 
-The next concrete milestone is **M512 — Configuration persistence and error contract**, beginning with the currently shared INI configuration component. The [M511 development roadmap](stafu-m511-development-roadmap.md) defines the proposed subsequent priorities, dependencies and measurable acceptance gates. Use independently authored temporary files and test doubles, preserve public interfaces and other engine behavior, and make each milestone contingent on its own regression results.
+The next milestone is **M524 — evidence-source and hypothesis gate**, as
+defined in [M523](stafu-m523-research-reassessment.md). First establish a
+genuinely independent, attributable evidence source and a bounded structural
+question not already covered by prior experiments. If that gate fails,
+document the blocker and prioritize a resource-family metadata inventory
+rather than repeating the SPR comparisons. M525 and M526 are conditional on
+evidence and results. The [M511 roadmap](stafu-m511-development-roadmap.md)
+remains a historical baseline.
 
-Do not infer original installer behavior from file matches, promote a prototype to a playable state, or reopen graph/codec hypotheses solely to create another diagnostic milestone. The active roadmap is limited to reusable infrastructure, independently specified contracts and original synthetic fixtures. It does not schedule recreation of specific game content, behavior or assets.
+No original asset data or executable code is to be committed; no candidate
+or synthetic result establishes actual game compatibility. Scope future
+implementation to independently specified reusable contracts.
 
 ## 8. Decisions not yet made
 

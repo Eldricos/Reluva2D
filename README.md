@@ -80,9 +80,12 @@ The config is saved as `reluva.ini` in SDL's preferences folder
 
 The infrastructure and runtime-delivery phases M512–M521 have passed their
 respective automated acceptance gates. See [M522 — phase acceptance review](docs/stafu-m522-phase-acceptance-review.md)
-for CI and package evidence, outstanding native checks and the proposed next
-phase. See [M517](docs/stafu-m517-development-phase-closeout.md) for the
-historical baseline. This is not a claim of complete original-game support.
+for CI and package evidence. The operator reports that the added launcher
+features work correctly. [M523 — resource-format research reassessment](docs/stafu-m523-research-reassessment.md)
+is the active roadmap: launcher maintenance only, new independently supported
+format questions first. See [M517](docs/stafu-m517-development-phase-closeout.md)
+for the historical baseline. This is not a claim of complete original-game
+support; SPR payload semantics and original runtime behavior remain unconfirmed.
 
 ## Adding an engine
 

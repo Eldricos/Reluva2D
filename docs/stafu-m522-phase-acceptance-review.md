@@ -7,6 +7,13 @@ This is the documentation-only decision gate proposed in
 M518–M521 implementation phase at automated acceptance, not native user
 acceptance, game compatibility or a production-release gate.
 
+**M523 follow-up:** The operator reports that all added launcher features seem
+ to work correctly; this is general manual acceptance, not a case-by-case A–F
+ transcript. [M522 CI](https://github.com/Eldricos/Reluva2D/actions/runs/52900520382)
+ completed successfully. [M523](stafu-m523-research-reassessment.md) supersedes
+ the proposed next phase in section 5 and puts launcher work into maintenance.
+ The historical checklist and proposal below are retained for reference.
+
 ## 1. Automated acceptance record
 
 | Milestone | Disposition | Remaining qualification |

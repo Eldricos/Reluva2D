@@ -38,5 +38,13 @@ This is the durable research index for the clean-room STAFU engine. It records o
 - [M510 available-report copy hashes](results/m510-available-output-hashes.json)
 - [M510 evidence audit and conclusions](../../stafu-m510-evidence-maintenance.md)
 
+## Active research roadmap
+
+[M523 — resource-format reassessment and roadmap reset](../../stafu-m523-research-reassessment.md)
+consolidates the historical evidence, classifies exhausted approaches and
+sets the M524 independent-evidence gate. Launcher work is in maintenance.
+The older next-step proposals in the subsystem pages are historical, not
+instructions to repeat those investigations.
+
 ## Current limits
 The repository contains curated evidence for 207 earlier reports and 122 M326–M447 reports. M510 rechecked all 329 evidence paths, matched all 209 members of the available early curated ZIP to Git blobs, and recorded 24 available report-copy hashes. These are not full original TXT backups; unavailable outputs and unverified original-source hashes are marked explicitly in the coverage index. M500 and M505 close the graph-optimization and synthetic parser phases respectively. Refer to the [M510 evidence audit](../../stafu-m510-evidence-maintenance.md) and [M506 readiness review](../../stafu-m506-readiness-review.md) before proposing more research.
