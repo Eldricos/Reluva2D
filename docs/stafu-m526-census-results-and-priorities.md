@@ -7,6 +7,10 @@ and [M525 CI](https://github.com/Eldricos/Reluva2D/actions/runs/52909216983)
 both completed successfully. This is a result/provenance review, not a
 new binary-format experiment.
 
+**M527 follow-up:** [FVF scope and metadata](stafu-m527-fvf-scope-and-metadata.md)
+implements the bounded census and endpoint-metadata tests. Actual loose-CD
+source results remain pending; no FVF count or codec is inferred.
+
 ## 1. Operator evidence and verification
 
 The operator returned `m525-archive-census.txt` after M525. The uploaded

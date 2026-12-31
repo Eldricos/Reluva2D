@@ -86,8 +86,10 @@ is the active roadmap: launcher maintenance only, new independently supported
 format questions first. [M524 — independent format evidence](docs/stafu-m524-independent-format-evidence.md)
 records the external documentation leads. [M525 — archive-family census](docs/stafu-m525-archive-family-census.md)
 provides a read-only aggregate comparison tool. [M526 — actual census results](docs/stafu-m526-census-results-and-priorities.md)
-records the operator's counts and the isolated FVF discrepancy; M527 is the
-next bounded metadata investigation. See [M517](docs/stafu-m517-development-phase-closeout.md)
+records the operator's counts and the isolated FVF discrepancy. [M527 — FVF
+scope and endpoint metadata](docs/stafu-m527-fvf-scope-and-metadata.md) provides
+the bounded read-only loose-source scope/metadata comparison tool; reference
+results remain pending. See [M517](docs/stafu-m517-development-phase-closeout.md)
 for the historical baseline. This is not a claim of complete original-game
 support; SPR payload semantics and original runtime behavior remain unconfirmed.
 
