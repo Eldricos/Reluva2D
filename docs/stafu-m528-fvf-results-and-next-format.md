@@ -8,6 +8,10 @@ were both still in progress when checked; no hosted acceptance is inferred
 from the operator results. M527's 40/40 combined local Python tests are
 documented in [M527](stafu-m527-fvf-scope-and-metadata.md).
 
+**M529 follow-up:** [Astrogation database metadata](stafu-m529-astro-database-metadata.md)
+implements bounded structural checks on the two database identities. Actual
+operator source observations remain pending; no game data is reconstructed.
+
 ## 1. Operator result and provenance
 
 The supplied `m527-fvf-metadata.txt` is 2,164 bytes, UTF-16LE with BOM,

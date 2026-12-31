@@ -90,8 +90,9 @@ records the operator's counts and the isolated FVF discrepancy. [M527 — FVF
 scope and endpoint metadata](docs/stafu-m527-fvf-scope-and-metadata.md) provides
 the bounded read-only loose-source scope/metadata comparison tool. [M528 —
 FVF results](docs/stafu-m528-fvf-results-and-next-format.md) records 27 root FVF
-files and 135/135 endpoint metadata outcomes; M529 is the next bounded
-astrogation database structural metadata investigation. See [M517](docs/stafu-m517-development-phase-closeout.md)
+files and 135/135 endpoint metadata outcomes. [M529 — astrogation database
+metadata](docs/stafu-m529-astro-database-metadata.md) provides the next bounded
+read-only structural check; reference results remain pending. See [M517](docs/stafu-m517-development-phase-closeout.md)
 for the historical baseline. This is not a claim of complete original-game
 support; SPR payload semantics and original runtime behavior remain unconfirmed.
 
