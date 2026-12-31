@@ -6,6 +6,10 @@ This is the next independently supported structural question from
 [M528](stafu-m528-fvf-results-and-next-format.md). The FVF census is closed;
 no original database or archive was available in this workspace.
 
+**M530 follow-up:** [Operator results](stafu-m530-astro-results-and-counterexample.md)
+record eight ASTRO.DB passes and the ASTROMAP.DB range/minimum counterexamples.
+M529 CI passed; historical pre-run wording below is retained.
+
 ## Previous coverage and source
 
 The [archive research](stafu/research/resource-archives.md) records

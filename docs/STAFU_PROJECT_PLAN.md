@@ -142,10 +142,13 @@ records the operator's counts: all 34 non-FVF catalogue categories match;
 FVF was the only numerical discrepancy. [M527](stafu-m527-fvf-scope-and-metadata.md)
 implemented bounded scope/endpoint checks; [M528 — FVF results](stafu-m528-fvf-results-and-next-format.md)
 records 27 loose CD-root files, closing the numerical discrepancy, and
-135 passing endpoint metadata outcomes. **M529 — bounded astrogation database
-structural metadata** is next. Do not repeat SPR payload correlation work
-or claim media decoding. The [M511 roadmap](stafu-m511-development-roadmap.md)
-remains a historical baseline.
+135 passing endpoint metadata outcomes. [M529](stafu-m529-astro-database-metadata.md) implemented database metadata
+checks; [M530](stafu-m530-astro-results-and-counterexample.md) records the
+actual ASTRO.DB fits and ASTROMAP.DB range/minimum rejections. **M531 —
+bounded counterexample classification** is next, followed by a stop/review
+gate. Do not repeat SPR payload correlation work or claim media decoding.
+The [M511 roadmap](stafu-m511-development-roadmap.md) remains a historical
+baseline.
 
 No original asset data or executable code is to be committed; no candidate
 or synthetic result establishes actual game compatibility. Scope future

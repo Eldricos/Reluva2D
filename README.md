@@ -92,7 +92,8 @@ the bounded read-only loose-source scope/metadata comparison tool. [M528 —
 FVF results](docs/stafu-m528-fvf-results-and-next-format.md) records 27 root FVF
 files and 135/135 endpoint metadata outcomes. [M529 — astrogation database
 metadata](docs/stafu-m529-astro-database-metadata.md) provides the next bounded
-read-only structural check; reference results remain pending. See [M517](docs/stafu-m517-development-phase-closeout.md)
+read-only structural check. [M530 — astrogation results](docs/stafu-m530-astro-results-and-counterexample.md)
+records the actual results and isolates a rejected range hypothesis. See [M517](docs/stafu-m517-development-phase-closeout.md)
 for the historical baseline. This is not a claim of complete original-game
 support; SPR payload semantics and original runtime behavior remain unconfirmed.
 

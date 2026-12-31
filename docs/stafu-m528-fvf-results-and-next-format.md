@@ -10,7 +10,9 @@ documented in [M527](stafu-m527-fvf-scope-and-metadata.md).
 
 **M529 follow-up:** [Astrogation database metadata](stafu-m529-astro-database-metadata.md)
 implements bounded structural checks on the two database identities. Actual
-operator source observations remain pending; no game data is reconstructed.
+operator source observations were pending at M529. [M530 — actual database
+results](stafu-m530-astro-results-and-counterexample.md) records the counterexample
+and next bounded step; no game data is reconstructed.
 
 ## 1. Operator result and provenance
 
