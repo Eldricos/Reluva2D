@@ -6,6 +6,10 @@
 completed successfully. This is the evidence-source gate from
 [M523](stafu-m523-research-reassessment.md), not a new decoder experiment.
 
+**M525 follow-up:** [Archive-family census](stafu-m525-archive-family-census.md)
+implements the bounded metadata comparison and authored tests. Local reference
+archive results remain pending; no original-resource count is inferred.
+
 ## 1. Results of source discovery
 
 Targeted public searches covered Final Unity resource-format documentation,

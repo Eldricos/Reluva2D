@@ -40,6 +40,8 @@ jobs:
           name: stafu-common-windows-report
           path: build-common/stafu-common-windows.xml
           if-no-files-found: warn
+      - name: Test archive census
+        run: python -m unittest discover -s scripts -p test_stafu_m525_archive_census.py -v
       - name: Test development packager
         run: python -m unittest discover -s scripts -p test_windows_dev_package.py -v
       - name: Build and verify Release development package
@@ -57,6 +59,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Test archive census
+        run: python -m unittest discover -s scripts -p test_stafu_m525_archive_census.py -v
       - name: Configure isolated reader
         run: cmake -S scripts/stafu-m503-native-reader -B build-synthetic -DCMAKE_BUILD_TYPE=Release -DRELUVA_STAFU_SYNTHETIC_DIFFERENTIAL=ON
       - name: Build isolated reader
