@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Configure
-        run: cmake -S . -B build-ci -G "Visual Studio 17 2022" -A x64 -DRELUVA_BUILD_TESTS=ON -DRELUVA_STAFU_SYNTHETIC_DIFFERENTIAL=ON
+        run: cmake -S . -B build-ci -G "Visual Studio 17 2022" -A x64 -DRELUVA_BUILD_TESTS=ON -DRELUVA_STAFU_SYNTHETIC_DIFFERENTIAL=ON -DRELUVA_WINDOWS_DEV_PACKAGE=ON
       - name: Build
         run: cmake --build build-ci --config Debug --parallel 4
       - name: Test
@@ -40,6 +40,16 @@ jobs:
           name: stafu-common-windows-report
           path: build-common/stafu-common-windows.xml
           if-no-files-found: warn
+      - name: Test development packager
+        run: python -m unittest discover -s scripts -p test_windows_dev_package.py -v
+      - name: Build and verify Release development package
+        run: cmake --build build-ci --config Release --target reluva_windows_dev_package --parallel 4
+      - name: Upload verified development package
+        uses: actions/upload-artifact@v4
+        with:
+          name: reluva-windows-x64-dev
+          path: build-ci/packages/Release/reluva-windows-x64-dev.zip
+          if-no-files-found: error
   synthetic-reader-linux:
     runs-on: ubuntu-latest
     steps:

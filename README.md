@@ -43,6 +43,10 @@ For dependency-free common or host development, see the isolated build modes
 in [M513](docs/stafu-m513-isolated-common-build.md) and
 [M516](docs/stafu-m516-host-dispatch-lifecycle.md). Use separate build directories.
 
+For the opt-in, verified Windows x64 Release development ZIP, see
+[M521 — Windows development packaging](docs/stafu-m521-windows-development-package.md).
+The package contains binaries and notices, not game data.
+
 ## Usage
 
 - `reluva` opens the launcher. *Add Game...* scans a folder for supported games.

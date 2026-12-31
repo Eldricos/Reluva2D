@@ -16,6 +16,16 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(RELUVA_USE_SYSTEM_SDL "Use an installed SDL3 instead of building it" OFF)
 option(RELUVA_BUILD_TESTS "Build unit tests" ON)
+option(RELUVA_WINDOWS_DEV_PACKAGE "Enable the x64 MSVC Release development package" OFF)
+if(RELUVA_WINDOWS_DEV_PACKAGE)
+    if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR
+       RELUVA_COMMON_ONLY OR RELUVA_HOST_ONLY OR RELUVA_USE_SYSTEM_SDL OR NOT RELUVA_BUILD_TESTS)
+        message(FATAL_ERROR "Development packaging requires a full x64 MSVC build with bundled SDL and tests")
+    endif()
+    # Keep Debug's ordinary /MDd baseline, use /MT for Release packaging.
+    # CMake 3.24 sets CMP0091 NEW before project() and target creation.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:DebugDLL>")
+endif()
 
 # --- Warnings -----------------------------------------------------------------
 add_library(reluva_warnings INTERFACE)
@@ -266,8 +276,10 @@ add_executable(reluva-tool
     src/tools/stafu_install_from_cd.cpp)
 # ZIP method 8 requires raw DEFLATE support. Prefer an installed zlib;
 # otherwise fetch a pinned upstream release for reproducible Windows builds.
-find_package(ZLIB QUIET)
-if(NOT ZLIB_FOUND)
+if(NOT RELUVA_WINDOWS_DEV_PACKAGE)
+    find_package(ZLIB QUIET)
+endif()
+if(RELUVA_WINDOWS_DEV_PACKAGE OR NOT ZLIB_FOUND)
     set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(stafu_zlib
         GIT_REPOSITORY https://github.com/madler/zlib.git
@@ -278,6 +290,25 @@ if(NOT ZLIB_FOUND)
 endif()
 target_link_libraries(reluva_engines PUBLIC ZLIB::ZLIB)
 target_link_libraries(reluva-tool PRIVATE reluva_engines reluva_warnings reluva_managed_import)
+
+if(RELUVA_WINDOWS_DEV_PACKAGE)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_custom_target(reluva_windows_dev_package
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/windows_dev_package.py"
+            --config "$<CONFIG>"
+            --reluva "$<TARGET_FILE:reluva>"
+            --tool "$<TARGET_FILE:reluva-tool>"
+            --smoke "$<TARGET_FILE:reluva_sdl_smoke>"
+            --source-root "${CMAKE_CURRENT_SOURCE_DIR}"
+            --sdl-source "${sdl3_SOURCE_DIR}"
+            --imgui-source "${imgui_SOURCE_DIR}"
+            --zlib-source "${stafu_zlib_SOURCE_DIR}"
+            --output "${CMAKE_CURRENT_BINARY_DIR}/packages/$<CONFIG>/reluva-windows-x64-dev.zip"
+        DEPENDS reluva reluva-tool reluva_sdl_smoke
+        VERBATIM
+        COMMENT "Build and verify the allowlisted Windows development package")
+endif()
+
 
 add_executable(reluva-stafu-inventory src/tools/stafu_inventory_tool.cpp)
 target_link_libraries(reluva-stafu-inventory PRIVATE reluva_engines reluva_warnings)
