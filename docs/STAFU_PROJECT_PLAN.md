@@ -134,14 +134,15 @@ correctly. Move launcher work to maintenance; retain the existing tests and
 fix actual regressions or research blockers. The original resource-format
 questions are not answered by those tests.
 
-[M524 — evidence-source and hypothesis gate](stafu-m524-independent-format-evidence.md)
-is complete. Independent community documentation was located, but not a
-verified SPR compression specification. **M525 — bounded archive-family
-census comparison** is next; it tests external aggregate count predictions
-using read-only central-directory metadata and authored ZIP fixtures.
-Do not repeat SPR payload correlation work. M526 reviews actual evidence
-and ranks the remaining distinct questions. The
-[M511 roadmap](stafu-m511-development-roadmap.md) remains a historical baseline.
+[M524 — independent format evidence](stafu-m524-independent-format-evidence.md)
+identified community documentation but not a verified SPR payload
+specification. [M525](stafu-m525-archive-family-census.md) implemented the
+read-only comparison, and [M526 — actual census results](stafu-m526-census-results-and-priorities.md)
+records the operator's counts: all 34 non-FVF catalogue categories match;
+FVF is the only numerical discrepancy. **M527 — FVF source scope and bounded
+container metadata gate** is next. Do not repeat SPR payload correlation work
+or claim image decoding. The [M511 roadmap](stafu-m511-development-roadmap.md)
+remains a historical baseline.
 
 No original asset data or executable code is to be committed; no candidate
 or synthetic result establishes actual game compatibility. Scope future

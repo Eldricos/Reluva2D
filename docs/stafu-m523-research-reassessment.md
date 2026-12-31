@@ -32,6 +32,11 @@ identifies two public documentation leads and a prespecified aggregate archive
 census comparison for M525. No SPR codec specification was established. The
 M524 gate is complete; M525's scope is bounded by the new report.
 
+**M526 follow-up:** [Census results and priorities](stafu-m526-census-results-and-priorities.md)
+closes this phase with the operator's actual aggregate counts. M527 is the
+next bounded FVF source-scope/metadata gate; the SPR payload question remains
+blocked and launcher maintenance remains unchanged.
+
 ## 1. Scope and source limitations
 
 This is a cross-phase reassessment of available evidence from the early work

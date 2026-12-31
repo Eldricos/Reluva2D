@@ -8,6 +8,11 @@ the metadata-only census and authored-fixture tests. The actual reference
 archive comparison remains pending operator execution; no original game
 archive was available in the current workspace.
 
+**M526 follow-up:** The operator ran the census; see [M526 results and
+priorities](stafu-m526-census-results-and-priorities.md). All 34 non-FVF
+catalogue categories match; FVF is the only count discrepancy. The historical
+pre-run wording below is retained. M525 CI succeeded.
+
 ## Run on the local reference archive
 
 From the repository root in PowerShell (Python 3.12, no extra packages):
