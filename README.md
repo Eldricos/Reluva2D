@@ -83,7 +83,8 @@ respective automated acceptance gates. See [M522 — phase acceptance review](do
 for CI and package evidence. The operator reports that the added launcher
 features work correctly. [M523 — resource-format research reassessment](docs/stafu-m523-research-reassessment.md)
 is the active roadmap: launcher maintenance only, new independently supported
-format questions first. See [M517](docs/stafu-m517-development-phase-closeout.md)
+format questions first. [M524 — independent format evidence](docs/stafu-m524-independent-format-evidence.md)
+records the external documentation leads and the next bounded metadata comparison. See [M517](docs/stafu-m517-development-phase-closeout.md)
 for the historical baseline. This is not a claim of complete original-game
 support; SPR payload semantics and original runtime behavior remain unconfirmed.
 

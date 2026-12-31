@@ -27,6 +27,11 @@ This roadmap supersedes the proposed M523–M526 launcher/sample phase in
 [M522](stafu-m522-phase-acceptance-review.md). It does not assert playable
 compatibility or schedule reconstruction of proprietary game content.
 
+**M524 follow-up:** [Independent format evidence](stafu-m524-independent-format-evidence.md)
+identifies two public documentation leads and a prespecified aggregate archive
+census comparison for M525. No SPR codec specification was established. The
+M524 gate is complete; M525's scope is bounded by the new report.
+
 ## 1. Scope and source limitations
 
 This is a cross-phase reassessment of available evidence from the early work

@@ -134,14 +134,14 @@ correctly. Move launcher work to maintenance; retain the existing tests and
 fix actual regressions or research blockers. The original resource-format
 questions are not answered by those tests.
 
-The next milestone is **M524 — evidence-source and hypothesis gate**, as
-defined in [M523](stafu-m523-research-reassessment.md). First establish a
-genuinely independent, attributable evidence source and a bounded structural
-question not already covered by prior experiments. If that gate fails,
-document the blocker and prioritize a resource-family metadata inventory
-rather than repeating the SPR comparisons. M525 and M526 are conditional on
-evidence and results. The [M511 roadmap](stafu-m511-development-roadmap.md)
-remains a historical baseline.
+[M524 — evidence-source and hypothesis gate](stafu-m524-independent-format-evidence.md)
+is complete. Independent community documentation was located, but not a
+verified SPR compression specification. **M525 — bounded archive-family
+census comparison** is next; it tests external aggregate count predictions
+using read-only central-directory metadata and authored ZIP fixtures.
+Do not repeat SPR payload correlation work. M526 reviews actual evidence
+and ranks the remaining distinct questions. The
+[M511 roadmap](stafu-m511-development-roadmap.md) remains a historical baseline.
 
 No original asset data or executable code is to be committed; no candidate
 or synthetic result establishes actual game compatibility. Scope future
