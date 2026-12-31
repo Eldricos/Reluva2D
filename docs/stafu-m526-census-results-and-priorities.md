@@ -9,7 +9,10 @@ new binary-format experiment.
 
 **M527 follow-up:** [FVF scope and metadata](stafu-m527-fvf-scope-and-metadata.md)
 implements the bounded census and endpoint-metadata tests. Actual loose-CD
-source results remain pending; no FVF count or codec is inferred.
+source results remain pending in the historical M527 pre-run report.
+**M528:** [Actual FVF results](stafu-m528-fvf-results-and-next-format.md) establish
+27 loose CD-root FVF candidates and close the numerical census discrepancy.
+No codec is established.
 
 ## 1. Operator evidence and verification
 

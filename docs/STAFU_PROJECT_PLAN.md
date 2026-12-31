@@ -139,9 +139,12 @@ identified community documentation but not a verified SPR payload
 specification. [M525](stafu-m525-archive-family-census.md) implemented the
 read-only comparison, and [M526 — actual census results](stafu-m526-census-results-and-priorities.md)
 records the operator's counts: all 34 non-FVF catalogue categories match;
-FVF is the only numerical discrepancy. **M527 — FVF source scope and bounded
-container metadata gate** is next. Do not repeat SPR payload correlation work
-or claim image decoding. The [M511 roadmap](stafu-m511-development-roadmap.md)
+FVF was the only numerical discrepancy. [M527](stafu-m527-fvf-scope-and-metadata.md)
+implemented bounded scope/endpoint checks; [M528 — FVF results](stafu-m528-fvf-results-and-next-format.md)
+records 27 loose CD-root files, closing the numerical discrepancy, and
+135 passing endpoint metadata outcomes. **M529 — bounded astrogation database
+structural metadata** is next. Do not repeat SPR payload correlation work
+or claim media decoding. The [M511 roadmap](stafu-m511-development-roadmap.md)
 remains a historical baseline.
 
 No original asset data or executable code is to be committed; no candidate

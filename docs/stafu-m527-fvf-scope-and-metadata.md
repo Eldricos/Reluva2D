@@ -9,6 +9,11 @@ loose CD scope accounts for that discrepancy and whether separately
 published endpoint metadata claims hold for the available files. No
 reference CD directory is available in this workspace.
 
+**M528 follow-up:** [Operator results](stafu-m528-fvf-results-and-next-format.md)
+confirm 27 loose CD-root FVF files and 135/135 reported metadata check outcomes.
+The census discrepancy is numerically reconciled. Historical pre-run wording
+below is retained.
+
 ## Prior research overlap and independent source
 
 The reviewed repository tree and indexed early/recent output inventories
