@@ -77,7 +77,9 @@ preservation and CLI failure status. Combined M525/M527/M529/M531
 suite: **75/75** locally. No extra CI job or dependency; existing
 Python lanes discover the new test pattern. No C++/CTest changes.
 
-Actual reference observations remain NOT RUN. M532 will review the
+**M532 follow-up:** [Reference results reviewed](stafu-m532-astromap-range-results-and-stop.md): all 29 rejects fall between table end and proposed start; none exceeds the physical upper bound. The bounded investigation is closed.
+
+At M531 implementation time, actual reference observations remained NOT RUN. M532 will review the
 four observed bucket counts and the historical comparison, retain
 any mismatch, and close this bounded question. Do not make the
 classification an excuse for replacement-boundary guessing or

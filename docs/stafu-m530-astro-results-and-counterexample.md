@@ -13,7 +13,7 @@ build or hosted test-log count is claimed here.
 
 **M531 follow-up:** [Bounded range classification](stafu-m531-astromap-range-classification.md)
 is implemented and locally fixture-tested. Actual reference results remain
-pending; M532 is the stop/review gate.
+pending at M531. [M532 — range results](stafu-m532-astromap-range-results-and-stop.md) records all 29 lower-bound rejections and closes the question.
 
 ## 1. Operator evidence
 

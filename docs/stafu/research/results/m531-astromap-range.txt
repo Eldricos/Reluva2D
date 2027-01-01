@@ -1,0 +1,2 @@
+M531_RANGE {"buckets": {"between_table_and_proposed_start": 29, "beyond_physical_upper_bound": 0, "within_proposed_range": 483, "within_table": 0}, "bytes": 256512, "centralSha256": "ab9110bdcf5ad9d6e4c77f9f46f5f061bce094583ba44a01a87f00d181e18a3d", "historicalComparison": {"centralAndSizeMatch": true, "expectedInRange": 483, "expectedRejected": 29, "status": "MATCH"}, "metadataBytesExamined": 2048, "rejectedByM529Predicate": 29, "status": "OK", "tableEntries": 512}
+M531_SUMMARY checks=PASS historicalComparison=MATCH readOnly=1 decoderConfirmed=0
