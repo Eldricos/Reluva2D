@@ -11,6 +11,10 @@ all completed successfully. The local 61/61 authored-fixture tests are
 recorded in [M529](stafu-m529-astro-database-metadata.md); no fresh
 build or hosted test-log count is claimed here.
 
+**M531 follow-up:** [Bounded range classification](stafu-m531-astromap-range-classification.md)
+is implemented and locally fixture-tested. Actual reference results remain
+pending; M532 is the stop/review gate.
+
 ## 1. Operator evidence
 
 The supplied `m529-astro-metadata.txt` is 3,090 bytes, UTF-16LE with BOM;

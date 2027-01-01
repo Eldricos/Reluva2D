@@ -41,7 +41,7 @@ jobs:
           path: build-common/stafu-common-windows.xml
           if-no-files-found: warn
       - name: Test archive and database metadata diagnostics
-        run: python -m unittest discover -s scripts -p 'test_stafu_m52*.py' -v
+        run: python -m unittest discover -s scripts -p 'test_stafu_m5[23]*.py' -v
       - name: Test development packager
         run: python -m unittest discover -s scripts -p test_windows_dev_package.py -v
       - name: Build and verify Release development package
@@ -60,7 +60,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Test archive and database metadata diagnostics
-        run: python -m unittest discover -s scripts -p 'test_stafu_m52*.py' -v
+        run: python -m unittest discover -s scripts -p 'test_stafu_m5[23]*.py' -v
       - name: Configure isolated reader
         run: cmake -S scripts/stafu-m503-native-reader -B build-synthetic -DCMAKE_BUILD_TYPE=Release -DRELUVA_STAFU_SYNTHETIC_DIFFERENTIAL=ON
       - name: Build isolated reader
