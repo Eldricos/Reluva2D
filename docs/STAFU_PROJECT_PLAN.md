@@ -144,7 +144,7 @@ implemented bounded scope/endpoint checks; [M528 — FVF results](stafu-m528-fvf
 records 27 loose CD-root files, closing the numerical discrepancy, and
 135 passing endpoint metadata outcomes. [M529](stafu-m529-astro-database-metadata.md) implemented database metadata
 checks; [M530](stafu-m530-astro-results-and-counterexample.md) records the
-actual ASTRO.DB fits and ASTROMAP.DB range/minimum rejections. [M531](stafu-m531-astromap-range-classification.md) implemented a bounded classification; [M532](stafu-m532-astromap-range-results-and-stop.md) reviewed the results and closed the range question. [M533 — independent SPR documentation inquiry](stafu-m533-spr-documentation-inquiry.md) is drafted and awaits operator approval; no external outreach has occurred. Do not repeat SPR payload correlation work or claim media decoding.
+actual ASTRO.DB fits and ASTROMAP.DB range/minimum rejections. [M531](stafu-m531-astromap-range-classification.md) implemented a bounded classification; [M532](stafu-m532-astromap-range-results-and-stop.md) reviewed the results and closed the range question. [M533 — independent SPR documentation inquiry](stafu-m533-spr-documentation-inquiry.md) is drafted and awaits operator approval; no external outreach has occurred. [M534 — external source provenance](stafu-m534-external-source-provenance.md) records the fuzzie/afinalunity/FVF source dependence and distinct research leads. M535 is the bounded SPR/SPT metadata evidence matrix; M536 is conditional on a new independently supportable contract, and M537 revisits the inquiry. Do not repeat SPR payload correlation work or claim media decoding.
 The [M511 roadmap](stafu-m511-development-roadmap.md) remains a historical
 baseline.
 

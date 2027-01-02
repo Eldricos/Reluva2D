@@ -5,6 +5,8 @@
 **Potential contact:** Maintainer of [discully/afinalunity](https://github.com/discully/afinalunity).
 **Proposed channel:** A GitHub issue or another maintainer-preferred public contact route, only after approval. Channel availability has not been verified.
 
+**M534 follow-up:** [External source provenance audit](stafu-m534-external-source-provenance.md) identifies related prior research. Retain this draft unsent; revisit its questions after M535 and the conditional M536 gate.
+
 ## Evidence and purpose
 
 [M524](stafu-m524-independent-format-evidence.md) recorded a public claim of SPR handling but did not establish an independently verified SPR format specification. [M532](stafu-m532-astromap-range-results-and-stop.md) closed the bounded database-range investigation and returned this gap to the top of the research agenda.
