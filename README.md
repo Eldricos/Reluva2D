@@ -95,7 +95,7 @@ metadata](docs/stafu-m529-astro-database-metadata.md) provides the next bounded
 read-only structural check. [M530 — astrogation results](docs/stafu-m530-astro-results-and-counterexample.md)
 records the actual results and isolates a rejected range hypothesis. [M531 —
 range classification](docs/stafu-m531-astromap-range-classification.md) provides
-the single bounded follow-up. [M532 — range results](docs/stafu-m532-astromap-range-results-and-stop.md) records all 29 lower-bound rejections and closes the database range question. See [M517](docs/stafu-m517-development-phase-closeout.md)
+the single bounded follow-up. [M532 — range results](docs/stafu-m532-astromap-range-results-and-stop.md) records all 29 lower-bound rejections and closes the database range question. [M533 — SPR documentation inquiry](docs/stafu-m533-spr-documentation-inquiry.md) is drafted for operator review; independent evidence remains pending. See [M517](docs/stafu-m517-development-phase-closeout.md)
 for the historical baseline. This is not a claim of complete original-game
 support; SPR payload semantics and original runtime behavior remain unconfirmed.
 
