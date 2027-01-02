@@ -1,6 +1,6 @@
 # STAFU M533 — Independent SPR metadata documentation inquiry
 
-**Status:** Draft prepared; awaiting operator approval. No external communication has been sent.
+**Status:** Historical draft, superseded by [M537 — revised SPR/SPT inquiry](stafu-m537-revised-spr-spt-inquiry.md). Awaiting operator approval of M537; no external communication has been sent.
 **Baseline:** M532, `ae656146bafbfe56af9db23087cea5d1ed8723c5`.
 **Potential contact:** Maintainer of [discully/afinalunity](https://github.com/discully/afinalunity).
 **Proposed channel:** A GitHub issue or another maintainer-preferred public contact route, only after approval. Channel availability has not been verified.
