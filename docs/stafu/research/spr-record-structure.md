@@ -8,6 +8,8 @@
 - M326 and subsequent work moved toward resource object access and executable disassembly; no proven SPR decompressor emerged.
 - M440–M447 examined a buffered-stream/graphical-state path, which is **not established** as the SPR decoder. See [stream-and-file-io.md](stream-and-file-io.md) and [animation-and-object-state.md](animation-and-object-state.md).
 
-**Next experiment (proposed M448):** test record-boundary interpretations across multiple user-owned SPR files; state explicit rejection criteria and compare predictions to observed data. Avoid assuming a decoder from generic I/O functions.
+**Historical proposed M448 experiment (now completed; see [M523](../../stafu-m523-research-reassessment.md)):** test record-boundary interpretations across multiple user-owned SPR files; state explicit rejection criteria and compare predictions to observed data. Avoid assuming a decoder from generic I/O functions.
 
 **Evidence retention gap:** detailed M278–M325 TXT output is not yet checked into this research archive. Recover and sanitize before making stronger claims.
+
+**Current disposition (M535):** See the [SPR/SPT evidence matrix](../../stafu-m535-spr-spt-evidence-matrix.md). M448 structural observations are retained; the semantic gap remains. M536 has no qualifying new experiment; M537 revisits the documentation inquiry.

@@ -25,6 +25,8 @@ Path-filtered commit lists were reviewed at the pinned fuzzie revision: sprite.c
 
 Other file histories support only subsystem-level leads; no additional separately documented outer field contract was located in the bounded review. The source inventory and commit messages are not a format specification. No claim has been tested against original resources in M534.
 
+**M535 follow-up:** [Consolidated evidence matrix](stafu-m535-spr-spt-evidence-matrix.md) records the outstanding questions. No qualifying new contract was identified; M536 experiment is NOT RUN. M537 revisits the unsent inquiry.
+
 ## Evidence gate and disposition
 
 The new contributor/source linkage and historical limitation evidence are useful; they narrow the inquiry and prevent treating related claims as independent corroboration. They do **not** establish a new field-level contract or a proven decoder. Relevant earlier evidence: [M325](stafu/research/results/early/m325-record-structure.md), [M500](stafu-m500-graph-research-summary.md), [M523](stafu-m523-research-reassessment.md) and [M533](stafu-m533-spr-documentation-inquiry.md). Earlier research coverage remains incomplete; no assertion that a subject was never investigated.
